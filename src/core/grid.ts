@@ -76,7 +76,13 @@ export interface SolveResult {
   deadEnds: number;
 }
 
-export function solve(grid: Grid, { budget = 2_000_000, startAt }: { budget?: number; startAt?: Cell } = {}): SolveResult {
+/**
+ * Parcours exhaustif avec retour arrière, partagé par solve() et allSolutions().
+ * `onSolution` reçoit chaque solution trouvée et renvoie true pour arrêter.
+ * Lève Error("budget") au-delà de `budget` étapes. Renvoie le nombre d'impasses.
+ * Ne pas changer l'ordre du parcours ni le comptage : generate() en dépend (graines).
+ */
+function search(grid: Grid, budget: number, startAt: Cell | undefined, onSolution: (s: Solution) => boolean): number {
   const rows = grid.length, cols = grid[0].length;
   const open: Cell[] = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (isOpen(grid, r, c)) open.push([r, c]);
@@ -85,9 +91,10 @@ export function solve(grid: Grid, { budget = 2_000_000, startAt }: { budget?: nu
   const isFree = (r: number, c: number) => isOpen(grid, r, c) && !filled[r * cols + c];
   let deadEnds = 0, steps = 0;
   const moves: Dir[] = [];
+  let start: Cell = [0, 0];
 
   const dfs = (head: Cell, count: number): boolean => {
-    if (count === total) return true;
+    if (count === total) return onSolution({ start, moves: [...moves] });
     if (++steps > budget) throw new Error("budget");
     let moved = false;
     for (const d of DIR_NAMES) {
@@ -96,25 +103,59 @@ export function solve(grid: Grid, { budget = 2_000_000, startAt }: { budget?: nu
       moved = true;
       for (const [r, c] of trail) filled[r * cols + c] = 1;
       moves.push(d);
-      if (dfs(trail[trail.length - 1], count + trail.length)) return true;
+      const stop = dfs(trail[trail.length - 1], count + trail.length);
       moves.pop();
       for (const [r, c] of trail) filled[r * cols + c] = 0;
+      if (stop) return true;
     }
     if (!moved) deadEnds++;
     return false;
   };
 
+  for (const s of startAt ? [startAt] : open) {
+    start = s;
+    filled[s[0] * cols + s[1]] = 1;
+    const stop = dfs(s, 1);
+    filled[s[0] * cols + s[1]] = 0;
+    if (stop) break;
+  }
+  return deadEnds;
+}
+
+export function solve(grid: Grid, { budget = 2_000_000, startAt }: { budget?: number; startAt?: Cell } = {}): SolveResult {
+  let solution: Solution | undefined;
   try {
-    for (const s of startAt ? [startAt] : open) {
-      filled[s[0] * cols + s[1]] = 1;
-      if (dfs(s, 1)) return { solvable: true, solution: { start: s, moves: [...moves] }, deadEnds };
-      filled[s[0] * cols + s[1]] = 0;
-    }
+    const deadEnds = search(grid, budget, startAt, (s) => ((solution = s), true));
+    return solution ? { solvable: true, solution, deadEnds } : { solvable: false, deadEnds };
   } catch (e) {
     if ((e as Error).message !== "budget") throw e;
-    return { solvable: null, deadEnds };
+    return { solvable: null, deadEnds: 0 };
   }
-  return { solvable: false, deadEnds };
+}
+
+export interface AllSolutions {
+  /** Triées par nombre de dashs croissant, puis dans l'ordre du parcours. */
+  solutions: Solution[];
+  /** false si `limit` ou le budget a été atteint : il peut en exister d'autres. */
+  complete: boolean;
+  /** Plus petit nombre de dashs (Infinity si aucune solution). */
+  minMoves: number;
+}
+
+/** Toutes les solutions d'une grille (tous départs confondus), plafonnées à `limit`. */
+export function allSolutions(grid: Grid, { limit = 1000, budget = 2_000_000 }: { limit?: number; budget?: number } = {}): AllSolutions {
+  const found: Solution[] = [];
+  let complete = true;
+  try {
+    search(grid, budget, undefined, (s) => found.push(s) >= limit);
+    if (found.length >= limit) complete = false;
+  } catch (e) {
+    if ((e as Error).message !== "budget") throw e;
+    complete = false;
+  }
+  // Tri stable (Array.prototype.sort l'est depuis ES2019) : même ordre dans tous les moteurs.
+  const solutions = found.sort((a, b) => a.moves.length - b.moves.length);
+  return { solutions, complete, minMoves: solutions.length ? solutions[0].moves.length : Infinity };
 }
 
 export interface GeneratedGrid {
