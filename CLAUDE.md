@@ -15,6 +15,7 @@ Le code et ses noms de domaine restent en français (`placer`, `glisser`, `gagn�
 | `bloqué` / `gagné` | GAME OVER / CLEAR! (PERFECT! si réussi du premier coup : aucun essai raté avant, aucun REWIND) |
 | `annuler` / `recommencer` / nouvelle grille | REWIND / RETRY (aussi en touchant le départ) / NEXT STAGE |
 | résolution auto (solutions de `allSolutions()` rejouées, la plus courte d'abord, ◀ ▶ pour les autres ; hors Palmarès) | SOLVE → SOLVED (proposé après 3 essais : GAME OVER ou RETRY après un dash) |
+| stage rouvert depuis le Palmarès (`Game` sans `onNewGrid`) | REVOIR (pas de NEXT STAGE, retour à HISTORIQUE, rien d'ajouté au Palmarès) |
 | facile · normal · difficile | EASY · NORMAL · HARD (onglets, au menu sous START) |
 | Palmarès (`store/palmares.ts`) | HISTORIQUE (historique par difficulté, sans temps ni stats ; les non réussies `Miss` y sont listées à part) |
 

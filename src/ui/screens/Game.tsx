@@ -21,11 +21,14 @@ const SOLVE_AFTER = 3;
 interface Props {
   difficulty: Difficulty;
   seed: number;
+  /** Quitter : vers le menu, ou vers l'historique en mode revoir. */
   onMenu: () => void;
-  onNewGrid: () => void;
+  /** Absent = mode revoir (stage rouvert depuis l'historique) : pas de NEXT STAGE, rien d'ajouté à l'historique. */
+  onNewGrid?: () => void;
 }
 
 export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
+  const review = !onNewGrid;
   const gen = useMemo(() => generate(difficulty, seed), [difficulty, seed]);
   // Toutes les solutions (quelques ms au pire) : « une solution sur X », minimum de dashs.
   const all = useMemo(() => allSolutions(gen.grid), [gen]);
@@ -63,7 +66,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   // Enregistre la victoire une seule fois.
   const saved = useRef(false);
   useEffect(() => {
-    if (!won || saved.current || state.startedAt == null || state.endedAt == null) return;
+    if (review || !won || saved.current || state.startedAt == null || state.endedAt == null) return;
     saved.current = true;
     if (assisted) {
       if (solveRecorded.current) return;
@@ -71,13 +74,13 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
       return addMiss({ difficulty, seed, outcome: "solve", left: 0, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
     }
     addWin({ difficulty, seed, moves: state.moveEnds.length, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
-  }, [won, assisted, state, difficulty, seed]);
+  }, [review, won, assisted, state, difficulty, seed]);
   useEffect(() => {
     if (!won) saved.current = false;
   }, [won]);
 
   const leave = (then: () => void) => {
-    if (!won && state.path.length > 0 && !solveRecorded.current) {
+    if (!review && !won && state.path.length > 0 && !solveRecorded.current) {
       addMiss({ difficulty, seed, outcome: assisted ? "solve" : "abandon", left: state.cells - state.path.length, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
     }
     then();
@@ -146,12 +149,15 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     if (cell[0] === r && cell[1] === c) restart();
   };
 
+  // Après une partie : stage suivant, ou en mode revoir un nouvel essai sur le même stage.
+  const next = () => (onNewGrid ? leave(onNewGrid) : restart());
+
   useKeyboard({
     dir: move,
     undo,
     restart,
-    space: () => (state.phase === "placement" ? place(cursor) : (ended || state.phase === "bloqué") && leave(onNewGrid)),
-    enter: () => (state.phase === "placement" ? place(cursor) : ended && onNewGrid()),
+    space: () => (state.phase === "placement" ? place(cursor) : (ended || state.phase === "bloqué") && next()),
+    enter: () => (state.phase === "placement" ? place(cursor) : ended && next()),
     escape: () => leave(onMenu),
     h: () => solveIt(),
   });
@@ -183,11 +189,11 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     <main className={s.screen}>
       <div className={s.topBar}>
         <Hint k="Échap" onClick={() => leave(onMenu)}>
-          {T.menu}
+          {review ? T.backToHistory : T.menu}
         </Hint>
         <span className={s.seed}>{T.stage(seed)}</span>
       </div>
-      <Hud caption={`${T.difficulties[difficulty]} · ${conf.size} × ${conf.size}`} value={`${visible} / ${state.cells}`} tone={tone} />
+      <Hud caption={`${review ? `${T.review} · ` : ""}${T.difficulties[difficulty]} · ${conf.size} × ${conf.size}`} value={`${visible} / ${state.cells}`} tone={tone} />
 
       <div className={s.boardWrap} onPointerDown={onDown} onPointerUp={onUp}>
         <Board
@@ -261,9 +267,11 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
                   {T.solve}
                 </Button>
               )}
-              <Button variant="secondary" shortcut="Espace" onClick={() => leave(onNewGrid)}>
-                {T.nextStage}
-              </Button>
+              {!review && (
+                <Button variant="secondary" shortcut="Espace" onClick={next}>
+                  {T.nextStage}
+                </Button>
+              )}
             </div>
           </>
         )}
@@ -285,12 +293,20 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
               </div>
             )}
             <div className={s.actions}>
-              <Button shortcut="Espace" onClick={onNewGrid} autoFocus>
-                {T.nextStage}
-              </Button>
-              <Button variant="secondary" shortcut="R" onClick={restart}>
-                {T.retry}
-              </Button>
+              {review ? (
+                <Button shortcut="R" onClick={restart} autoFocus>
+                  {T.retry}
+                </Button>
+              ) : (
+                <>
+                  <Button shortcut="Espace" onClick={next} autoFocus>
+                    {T.nextStage}
+                  </Button>
+                  <Button variant="secondary" shortcut="R" onClick={restart}>
+                    {T.retry}
+                  </Button>
+                </>
+              )}
             </div>
           </>
         )}

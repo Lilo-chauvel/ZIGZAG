@@ -18,6 +18,8 @@ export const T = {
   start: "START",
   highScores: "HISTORIQUE",
   menu: "Menu",
+  backToHistory: "Historique",
+  review: "REVOIR",
   stage: (seed: number) => `STAGE #${String(seed).padStart(3, "0")}`,
 
   placement: "Choisis ta case de départ aux flèches ou à la souris.",
@@ -49,7 +51,7 @@ export const T = {
   dashes: (n: number) => `${n} dashs`,
   ofSolutions: (total: number, complete: boolean) =>
     total === 1 && complete ? "solution unique" : `1 sur ${total}${complete ? "" : "+"} solutions`,
-  replay: "Rejouer le stage",
+  replay: "Revoir le stage",
   missAbandon: (left: number) => `GAME OVER · reste ${left}`,
   missSolve: "SOLVED",
   empty: (d: Difficulty) => `Aucun stage ${T.difficulties[d]} joué pour l'instant. Termine un stage pour le voir ici.`,

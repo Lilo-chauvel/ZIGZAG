@@ -263,3 +263,28 @@ it("toucher la case de départ après un dash fait un RETRY", () => {
   clickCell(container, grid, solution.start);
   expect(screen.getByText(T.placement)).toBeTruthy();
 });
+
+it("mode revoir : pas de NEXT STAGE, rien d'ajouté à l'historique, retour à l'historique", () => {
+  const seed = 42;
+  const { grid, solution } = generate("normal", seed);
+  const onBack = vi.fn();
+  const { container } = render(<Game difficulty="normal" seed={seed} onMenu={onBack} />);
+  expect(screen.getByText(new RegExp(T.review))).toBeTruthy();
+  clickCell(container, grid, solution.start);
+  for (const d of solution.moves) {
+    fireEvent.keyDown(window, { key: KEYS[d] });
+    flush();
+  }
+  flush();
+  expect(screen.getByText(T.perfect)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: new RegExp(T.nextStage) })).toBeNull();
+  expect(list("normal")).toHaveLength(0);
+  fireEvent.keyDown(window, { key: " " }); // Espace = nouvel essai sur le même stage
+  expect(screen.getByText(T.placement)).toBeTruthy();
+  clickCell(container, grid, solution.start);
+  fireEvent.keyDown(window, { key: KEYS[solution.moves[0]] });
+  flush();
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.backToHistory) }));
+  expect(onBack).toHaveBeenCalled();
+  expect(listMisses("normal")).toHaveLength(0);
+});
