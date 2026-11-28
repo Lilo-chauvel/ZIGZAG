@@ -16,7 +16,7 @@ export const T = {
   } as Record<Difficulty, string>,
 
   start: "START",
-  highScores: "HIGH SCORES",
+  highScores: "HISTORIQUE",
   menu: "Menu",
   stage: (seed: number) => `STAGE #${String(seed).padStart(3, "0")}`,
 
