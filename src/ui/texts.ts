@@ -48,6 +48,7 @@ export const T = {
   solutionsLabel: "SOLUTIONS",
   newFind: "NOUVELLE !",
   alreadyFound: "DÉJÀ TROUVÉE",
+  seenWithSolve: "VUE AVEC SOLVE",
 
   dashes: (n: number) => `${n} dashs`,
   /** Compteur « trouvées / total » ; « + » si l'énumération a été plafonnée. */

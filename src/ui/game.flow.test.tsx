@@ -317,3 +317,25 @@ it("mode revoir : compteur de solutions trouvées, NOUVELLE ! puis DÉJÀ TROUV�
   expect(counter(2)).toHaveLength(2);
   expect(list("normal")).toHaveLength(0); // le mode revoir n'ajoute pas de ligne à l'historique
 });
+
+it("mode revoir : SOLVE tout de suite, et rejouer une solution montrée ne compte pas", () => {
+  const seed = 42;
+  const { grid } = generate("normal", seed);
+  const all = allSolutions(grid);
+  const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.solve) })); // sans 3 essais
+  flush();
+  flush();
+  expect(screen.getByText(T.solved)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.retry) })); // la main revient au joueur
+  const sol = all.solutions[0];
+  clickCell(container, grid, sol.start);
+  for (const d of sol.moves) {
+    fireEvent.keyDown(window, { key: KEYS[d] });
+    flush();
+  }
+  flush();
+  expect(screen.getByText(T.clear)).toBeTruthy(); // pas PERFECT! après avoir vu la solution
+  expect(screen.getByText(T.seenWithSolve)).toBeTruthy();
+  expect(screen.getAllByText(T.fraction(0, all.solutions.length, all.complete)).length).toBeGreaterThan(0);
+});

@@ -49,18 +49,22 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   const [assisted, setAssisted] = useState(false);
   const [solIndex, setSolIndex] = useState(0);
   const solveRecorded = useRef(false);
-  // Solutions différentes déjà trouvées sur ce stage, et si la dernière victoire en était une nouvelle.
+  // Solutions différentes déjà trouvées sur ce stage, et ce qu'était la dernière victoire.
   const [found, setFound] = useState(() => foundSolutions(difficulty, seed).size);
-  const [newFind, setNewFind] = useState<boolean | null>(null);
+  const [findStatus, setFindStatus] = useState<"new" | "already" | "seen" | null>(null);
+  // Mode revoir : solutions montrées par SOLVE pendant cette visite ; les rejouer ne compte pas.
+  const shown = useRef(new Set<string>());
+  const keyOf = (start: Cell, moves: Dir[]) => `${start}:${moves}`;
   const foundLabel = T.fraction(found, all.solutions.length, all.complete);
-  // Essais ratés sur ce stage (GAME OVER, ou RETRY après au moins un dash) : SOLVE n'est proposé qu'à partir de 3.
+  // Essais ratés sur ce stage (GAME OVER, ou RETRY après au moins un dash) : SOLVE n'est proposé qu'à partir de 3,
+  // sauf en mode revoir où il l'est tout de suite.
   const [attempts, setAttempts] = useState(0);
-  const canSolve = attempts >= SOLVE_AFTER;
+  const canSolve = review || attempts >= SOLVE_AFTER;
   useEffect(() => {
     if (state.phase === "bloqué") setAttempts((n) => n + 1);
   }, [state.phase]);
   // PERFECT! seulement du premier coup : aucun essai raté avant, aucun REWIND pendant.
-  const perfect = attempts === 0 && state.rewinds === 0;
+  const perfect = attempts === 0 && state.rewinds === 0 && shown.current.size === 0;
 
   // Tant que la glissade s'affiche, on montre l'état « en jeu ».
   const shownPhase = sliding && state.phase !== "placement" ? "jeu" : state.phase;
@@ -77,8 +81,9 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
       solveRecorded.current = true;
       return addMiss({ difficulty, seed, outcome: "solve", left: 0, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
     }
+    if (review && shown.current.has(keyOf(state.path[0], dirsOf(state)))) return setFindStatus("seen");
     // Avant addWin : foundSolutions() compte aussi les victoires enregistrées.
-    setNewFind(addFoundSolution(difficulty, seed, state.path[0], dirsOf(state)));
+    setFindStatus(addFoundSolution(difficulty, seed, state.path[0], dirsOf(state)) ? "new" : "already");
     if (!review) addWin({ difficulty, seed, moves: state.moveEnds.length, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
     setFound(foundSolutions(difficulty, seed).size);
   }, [review, won, assisted, state, difficulty, seed]);
@@ -113,11 +118,14 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     if (solving || (won && !ended)) return;
     // Un GAME OVER est déjà compté : RETRY ensuite ne compte pas deux fois le même essai.
     if (state.moveEnds.length > 0 && state.phase === "jeu") setAttempts((n) => n + 1);
+    // Mode revoir : après SOLVE, RETRY rend la main au joueur (partie normale).
+    if (review) setAssisted(false);
     dispatch({ type: "recommencer" });
   };
   const solveIt = (index = 0) => {
     if (solving || !canSolve || (won && !(assisted && ended))) return;
     const sol = all.solutions[index];
+    if (review) shown.current.add(keyOf(sol.start, sol.moves));
     setAssisted(true);
     setSolIndex(index);
     queued.current = null;
@@ -297,7 +305,11 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
             {!assisted && (
               <div className={s.found}>
                 <Counter label={T.solutionsLabel} value={foundLabel} tone="success" />
-                {review && newFind != null && <span className={[s.newFind, newFind ? "" : s.alreadyFound].join(" ")}>{newFind ? T.newFind : T.alreadyFound}</span>}
+                {review && findStatus && (
+                  <span className={[s.newFind, findStatus === "new" ? "" : s.alreadyFound].join(" ")}>
+                    {findStatus === "new" ? T.newFind : findStatus === "already" ? T.alreadyFound : T.seenWithSolve}
+                  </span>
+                )}
               </div>
             )}
             {assisted && all.solutions.length > 1 && (
