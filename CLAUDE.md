@@ -12,7 +12,7 @@ Le code et ses noms de domaine restent en français (`placer`, `glisser`, `gagn�
 |---|---|
 | grille (graine) | STAGE #n |
 | départ / coup | START / dash |
-| `bloqué` / `gagné` | GAME OVER / CLEAR! (PERFECT! si `rewinds === 0`) |
+| `bloqué` / `gagné` | GAME OVER / CLEAR! (PERFECT! si réussi du premier coup : aucun essai raté avant, aucun REWIND) |
 | `annuler` / `recommencer` / nouvelle grille | REWIND / RETRY (aussi en touchant le départ) / NEXT STAGE |
 | résolution auto (`gen.solution` rejouée, hors Palmarès) | SOLVE → SOLVED (proposé après 3 essais : GAME OVER ou RETRY après un dash) |
 | facile · normal · difficile | EASY · NORMAL · HARD (onglets, au menu sous START) |

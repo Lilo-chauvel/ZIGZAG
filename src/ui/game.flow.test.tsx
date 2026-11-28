@@ -85,6 +85,24 @@ it("permet de changer de départ avant le premier dash, sans perdre le PERFECT",
   expect(list("normal")[0]).toMatchObject({ seed, start: solution.start });
 });
 
+it("PERFECT! seulement du premier coup : après un RETRY, c'est CLEAR!", () => {
+  const seed = 42;
+  const { grid, solution } = generate("normal", seed);
+  const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} />);
+  clickCell(container, grid, solution.start);
+  fireEvent.keyDown(window, { key: KEYS[solution.moves[0]] });
+  flush();
+  fireEvent.keyDown(window, { key: "r" }); // essai raté
+  clickCell(container, grid, solution.start);
+  for (const d of solution.moves) {
+    fireEvent.keyDown(window, { key: KEYS[d] });
+    flush();
+  }
+  flush();
+  expect(screen.queryByText(T.perfect)).toBeNull();
+  expect(screen.getByText(T.clear)).toBeTruthy();
+});
+
 it("SOLVE rejoue la solution et la classe comme non réussie", () => {
   const seed = 42;
   const { grid, solution } = generate("normal", seed);

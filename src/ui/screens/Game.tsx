@@ -48,6 +48,8 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   useEffect(() => {
     if (state.phase === "bloqué") setAttempts((n) => n + 1);
   }, [state.phase]);
+  // PERFECT! seulement du premier coup : aucun essai raté avant, aucun REWIND pendant.
+  const perfect = attempts === 0 && state.rewinds === 0;
 
   // Tant que la glissade s'affiche, on montre l'état « en jeu ».
   const shownPhase = sliding && state.phase !== "placement" ? "jeu" : state.phase;
@@ -252,7 +254,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
 
         {ended && state.startedAt != null && state.endedAt != null && (
           <>
-            <h2 className={s.headline}>{assisted ? T.solved : state.rewinds === 0 ? T.perfect : T.clear}</h2>
+            <h2 className={s.headline}>{assisted ? T.solved : perfect ? T.perfect : T.clear}</h2>
             <p className={s.body}>{T.clearBody(state.cells, state.moveEnds.length)}</p>
             <div className={s.actions}>
               <Button shortcut="Espace" onClick={onNewGrid} autoFocus>
