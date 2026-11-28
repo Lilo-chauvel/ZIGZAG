@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { DIFFICULTY_ORDER, generate, replay } from "../../core/grid";
+import { DIFFICULTY_ORDER, allSolutions, generate, replay } from "../../core/grid";
 import type { Difficulty } from "../../core/types";
 import { list, listMisses, type Miss, type Win } from "../../store/palmares";
 import { Board } from "../components/Board";
@@ -22,16 +22,16 @@ type Entry = { kind: "win"; win: Win } | { kind: "miss"; miss: Miss };
 
 function Row({ entry, onReplay }: { entry: Entry; onReplay: () => void }) {
   const e = entry.kind === "win" ? entry.win : entry.miss;
-  const { grid, path } = useMemo(() => {
+  const { grid, path, all } = useMemo(() => {
     const g = generate(e.difficulty, e.seed);
     // Chemin du joueur s'il est enregistré, sinon la solution du générateur.
     const sol = e.start && e.dirs ? { start: e.start, moves: e.dirs } : g.solution;
-    return { grid: g.grid, path: replay(g.grid, sol) };
+    return { grid: g.grid, path: replay(g.grid, sol), all: allSolutions(g.grid) };
   }, [e]);
   const abandon = entry.kind === "miss" && entry.miss.outcome === "abandon";
   const meta =
     entry.kind === "win"
-      ? T.dashes(entry.win.moves)
+      ? `${T.dashes(entry.win.moves)} · ${T.ofSolutions(all.solutions.length, all.complete)}`
       : abandon
         ? T.missAbandon(entry.miss.left)
         : T.missSolve;

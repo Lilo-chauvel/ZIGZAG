@@ -64,6 +64,7 @@ it("joue une grille jusqu'à la victoire et la retrouve dans le Palmarès", () =
 
   render(<Palmares initial="normal" onMenu={() => {}} onReplay={() => {}} />);
   expect(screen.getByText(T.stage(42))).toBeTruthy();
+  expect(screen.getByText(`${T.dashes(solution.moves.length)} · ${T.ofSolutions(all.solutions.length, all.complete)}`)).toBeTruthy();
 });
 
 it("permet de changer de départ avant le premier dash, sans perdre le PERFECT", () => {

@@ -44,6 +44,8 @@ export const T = {
     total === 1 && complete ? "Solution unique : tu l'as trouvée !" : `Tu as trouvé une solution sur ${total}${complete ? "" : "+"}.`,
 
   dashes: (n: number) => `${n} dashs`,
+  ofSolutions: (total: number, complete: boolean) =>
+    total === 1 && complete ? "solution unique" : `1 sur ${total}${complete ? "" : "+"} solutions`,
   replay: "Rejouer le stage",
   missAbandon: (left: number) => `GAME OVER · reste ${left}`,
   missSolve: "SOLVED",
