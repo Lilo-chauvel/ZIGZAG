@@ -204,3 +204,15 @@ it("se joue entièrement au doigt : pavé fléché, REWIND, RETRY et Menu cliqua
   fireEvent.click(screen.getByRole("button", { name: new RegExp(T.menu) }));
   expect(onMenu).toHaveBeenCalled();
 });
+
+it("toucher la case de départ après un dash fait un RETRY", () => {
+  const seed = 42;
+  const { grid, solution } = generate("normal", seed);
+  const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} />);
+  clickCell(container, grid, solution.start);
+  fireEvent.keyDown(window, { key: KEYS[solution.moves[0]] });
+  flush();
+  expect(screen.getByText(T.playing)).toBeTruthy();
+  clickCell(container, grid, solution.start);
+  expect(screen.getByText(T.placement)).toBeTruthy();
+});

@@ -105,6 +105,14 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   };
   // Départ posé mais aucun dash joué : on peut encore le déplacer en touchant une autre case.
   const canMoveStart = canPlace(state) && !solving && !sliding;
+  // Toucher la grille : déplacer le départ tant qu'aucun dash n'est joué, sinon toucher le départ = RETRY.
+  const touchCell = (cell: Cell) => {
+    if (swiped.current) return;
+    if (canMoveStart) return place(cell);
+    if (solving || sliding || state.moveEnds.length === 0) return;
+    const [r, c] = state.path[0];
+    if (cell[0] === r && cell[1] === c) restart();
+  };
 
   useKeyboard({
     dir: move,
@@ -117,14 +125,20 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   });
 
   // Glisser du doigt sur le plateau (mobile).
+  // `swiped` évite qu'un glissement commencé et fini sur la même case compte aussi comme un tap.
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  const onDown = (e: PointerEvent) => (swipe.current = { x: e.clientX, y: e.clientY });
+  const swiped = useRef(false);
+  const onDown = (e: PointerEvent) => {
+    swipe.current = { x: e.clientX, y: e.clientY };
+    swiped.current = false;
+  };
   const onUp = (e: PointerEvent) => {
     const from = swipe.current;
     swipe.current = null;
     if (!from) return;
     const dx = e.clientX - from.x, dy = e.clientY - from.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    swiped.current = true;
     move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "droite" : "gauche") : dy > 0 ? "bas" : "haut");
   };
 
@@ -153,7 +167,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
           ghost={state.phase === "placement" ? cursor : null}
           hideStartRing={win.stage === "anneau" || ended}
           onCellHover={state.phase === "placement" ? (c) => c && setCursor(c) : undefined}
-          onCellClick={canMoveStart ? place : undefined}
+          onCellClick={won ? undefined : touchCell}
         />
       </div>
       {ring && <WinRing {...ring} />}

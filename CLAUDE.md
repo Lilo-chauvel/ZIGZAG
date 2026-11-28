@@ -13,7 +13,7 @@ Le code et ses noms de domaine restent en français (`placer`, `glisser`, `gagn�
 | grille (graine) | STAGE #n |
 | départ / coup | START / dash |
 | `bloqué` / `gagné` | GAME OVER / CLEAR! (PERFECT! si `rewinds === 0`) |
-| `annuler` / `recommencer` / nouvelle grille | REWIND / RETRY / NEXT STAGE |
+| `annuler` / `recommencer` / nouvelle grille | REWIND / RETRY (aussi en touchant le départ) / NEXT STAGE |
 | résolution auto (`gen.solution` rejouée, hors Palmarès) | SOLVE → SOLVED |
 | facile · normal · difficile | EASY · NORMAL · HARD (onglets, au menu sous START) |
 | Palmarès (`store/palmares.ts`) | HIGH SCORES (historique par difficulté, sans temps ni stats ; les non réussies `Miss` y sont listées à part) |
