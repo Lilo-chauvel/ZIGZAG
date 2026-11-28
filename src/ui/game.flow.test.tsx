@@ -91,6 +91,15 @@ it("SOLVE rejoue la solution et la classe comme non réussie", () => {
   const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} />);
   // Part d'une partie déjà entamée ailleurs que sur la solution.
   const other = grid.flatMap((row, r) => [...row].map((_, c) => [r, c] as const)).find(([r, c]) => isOpen(grid, r, c) && (r !== solution.start[0] || c !== solution.start[1]))!;
+  // SOLVE n'apparaît qu'après 3 essais : ici 3 RETRY en touchant le départ après un dash.
+  for (let i = 0; i < 3; i++) {
+    expect(screen.queryByRole("button", { name: new RegExp(T.solve) })).toBeNull();
+    clickCell(container, grid, other);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Dash / }).find((b) => b.querySelector("kbd:not([class*=keyDisabled])"))!);
+    flush();
+    clickCell(container, grid, other);
+    expect(screen.getByText(T.placement)).toBeTruthy();
+  }
   clickCell(container, grid, other);
   fireEvent.click(screen.getByRole("button", { name: new RegExp(T.solve) }));
   flush();

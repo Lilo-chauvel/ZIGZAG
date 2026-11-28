@@ -15,6 +15,9 @@ import { useWinSequence } from "../hooks/useWinSequence";
 import { T } from "../texts";
 import s from "./screens.module.css";
 
+/** Nombre d'essais ratés avant de proposer SOLVE. */
+const SOLVE_AFTER = 3;
+
 interface Props {
   difficulty: Difficulty;
   seed: number;
@@ -39,6 +42,12 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   // `solving` = dashs restant à jouer ; une partie assistée n'entre pas au Palmarès.
   const [solving, setSolving] = useState<Dir[] | null>(null);
   const [assisted, setAssisted] = useState(false);
+  // Essais ratés sur ce stage (GAME OVER, ou RETRY après au moins un dash) : SOLVE n'est proposé qu'à partir de 3.
+  const [attempts, setAttempts] = useState(0);
+  const canSolve = attempts >= SOLVE_AFTER;
+  useEffect(() => {
+    if (state.phase === "bloqué") setAttempts((n) => n + 1);
+  }, [state.phase]);
 
   // Tant que la glissade s'affiche, on montre l'état « en jeu ».
   const shownPhase = sliding && state.phase !== "placement" ? "jeu" : state.phase;
@@ -79,9 +88,14 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     if (state.phase === "jeu") dispatch({ type: "glisser", dir, now: Date.now() });
   }, [sliding, state.phase]);
   const undo = () => !sliding && !solving && dispatch({ type: "annuler" });
-  const restart = () => !solving && (!won || ended) && dispatch({ type: "recommencer" });
+  const restart = () => {
+    if (solving || (won && !ended)) return;
+    // Un GAME OVER est déjà compté : RETRY ensuite ne compte pas deux fois le même essai.
+    if (state.moveEnds.length > 0 && state.phase === "jeu") setAttempts((n) => n + 1);
+    dispatch({ type: "recommencer" });
+  };
   const solveIt = () => {
-    if (solving || won) return;
+    if (solving || won || !canSolve) return;
     setAssisted(true);
     queued.current = null;
     dispatch({ type: "recommencer" });
@@ -179,9 +193,11 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
             <div className={s.hints}>
               <Hint k="↑↓←→">{T.moveCursor}</Hint>
               <Hint k="Espace">{T.start}</Hint>
-              <Hint k="H" onClick={solveIt}>
-                {T.solve}
-              </Hint>
+              {canSolve && (
+                <Hint k="H" onClick={solveIt}>
+                  {T.solve}
+                </Hint>
+              )}
             </div>
           </>
         )}
@@ -200,9 +216,11 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
                   <Hint k="R" onClick={restart}>
                     {T.retry}
                   </Hint>
-                  <Hint k="H" onClick={solveIt}>
-                    {T.solve}
-                  </Hint>
+                  {canSolve && (
+                    <Hint k="H" onClick={solveIt}>
+                      {T.solve}
+                    </Hint>
+                  )}
                 </div>
               )}
             </div>
@@ -220,9 +238,11 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
               <Button variant="secondary" shortcut="R" onClick={restart}>
                 {T.retry}
               </Button>
-              <Button variant="secondary" shortcut="H" onClick={solveIt}>
-                {T.solve}
-              </Button>
+              {canSolve && (
+                <Button variant="secondary" shortcut="H" onClick={solveIt}>
+                  {T.solve}
+                </Button>
+              )}
               <Button variant="secondary" shortcut="Espace" onClick={() => leave(onNewGrid)}>
                 {T.nextStage}
               </Button>
