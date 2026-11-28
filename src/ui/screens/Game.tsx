@@ -305,7 +305,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
                 <Button variant="secondary" label={T.prevSolution} onClick={() => browse(-1)}>
                   ◀
                 </Button>
-                <span className={s.caption}>{T.solutionOf(solIndex + 1, all.solutions.length, all.complete)}</span>
+                <Counter label={T.solutionLabel} value={T.fraction(solIndex + 1, all.solutions.length, all.complete)} />
                 <Button variant="secondary" label={T.nextSolution} onClick={() => browse(1)}>
                   ▶
                 </Button>

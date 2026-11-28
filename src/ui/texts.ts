@@ -34,7 +34,7 @@ export const T = {
   nextStage: "NEXT STAGE",
   solve: "SOLVE",
   solving: "Résolution automatique…",
-  solutionOf: (k: number, total: number, complete: boolean) => `SOLUTION ${k} / ${total}${complete ? "" : "+"}`,
+  solutionLabel: "SOLUTION",
   prevSolution: "Solution précédente",
   nextSolution: "Solution suivante",
 

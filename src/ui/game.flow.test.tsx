@@ -135,16 +135,16 @@ it("SOLVE rejoue les solutions et la classe comme non réussie", () => {
   expect(listMisses("normal")).toMatchObject([{ seed, outcome: "solve" }]);
 
   // ◀ ▶ parcourent toutes les solutions, sans ajouter de Miss.
-  expect(screen.getByText(T.solutionOf(1, all.solutions.length, all.complete))).toBeTruthy();
+  expect(screen.getByText(T.fraction(1, all.solutions.length, all.complete))).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: T.nextSolution }));
   flush();
   flush();
-  expect(screen.getByText(T.solutionOf(2, all.solutions.length, all.complete))).toBeTruthy();
+  expect(screen.getByText(T.fraction(2, all.solutions.length, all.complete))).toBeTruthy();
   expect(screen.getByText(new RegExp(`en ${all.solutions[1].moves.length} dashs`))).toBeTruthy();
   fireEvent.keyDown(window, { key: "ArrowLeft" });
   flush();
   flush();
-  expect(screen.getByText(T.solutionOf(1, all.solutions.length, all.complete))).toBeTruthy();
+  expect(screen.getByText(T.fraction(1, all.solutions.length, all.complete))).toBeTruthy();
   expect(listMisses("normal")).toHaveLength(1);
 });
 
