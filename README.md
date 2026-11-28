@@ -22,7 +22,8 @@ npm run build    # site statique dans dist/
 | R | RETRY (recommence le stage) |
 | Espace | NEXT STAGE (fin de partie) · START (menu) |
 | Échap | menu |
-| H | HIGH SCORES (depuis le menu) ; ↑↓ + Entrée pour rejouer un stage |
+| ← → | sur l'écran SOLVED : solution précédente / suivante |
+| H | SOLVE en jeu (après 3 essais) · HIGH SCORES (depuis le menu) ; ↑↓ + Entrée pour rejouer un stage |
 
 ## Organisation
 

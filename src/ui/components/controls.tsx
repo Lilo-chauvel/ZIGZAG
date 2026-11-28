@@ -58,10 +58,13 @@ export function Button({
   shortcut,
   variant = "primary",
   wide,
+  label,
   onClick,
   autoFocus,
 }: {
   children: ReactNode;
+  /** Nom accessible quand le contenu est un symbole (◀ ▶). */
+  label?: string;
   shortcut?: string;
   variant?: "primary" | "secondary";
   wide?: boolean;
@@ -69,7 +72,7 @@ export function Button({
   autoFocus?: boolean;
 }) {
   return (
-    <button type="button" className={[s.button, s[variant], wide ? s.wide : ""].join(" ")} onClick={onClick} autoFocus={autoFocus}>
+    <button type="button" className={[s.button, s[variant], wide ? s.wide : ""].join(" ")} aria-label={label} onClick={onClick} autoFocus={autoFocus}>
       {children}
       {shortcut && <span className={s.shortcut}>{shortcut}</span>}
     </button>

@@ -107,8 +107,9 @@ it("PERFECT! seulement du premier coup : après un RETRY, c'est CLEAR!", () => {
   expect(screen.getByText(T.clear)).toBeTruthy();
 });
 
-it("SOLVE rejoue la solution et la classe comme non réussie", () => {
-  const seed = 42;
+it("SOLVE rejoue les solutions et la classe comme non réussie", () => {
+  // Première graine à plusieurs solutions, pour parcourir ◀ ▶.
+  const seed = Array.from({ length: 50 }, (_, i) => i + 1).find((n) => allSolutions(generate("normal", n).grid).solutions.length > 1)!;
   const { grid, solution } = generate("normal", seed);
   const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} />);
   // Part d'une partie déjà entamée ailleurs que sur la solution.
@@ -127,9 +128,24 @@ it("SOLVE rejoue la solution et la classe comme non réussie", () => {
   flush();
   flush();
   expect(screen.getByText(T.solved)).toBeTruthy();
-  expect(screen.getByText(new RegExp(`en ${solution.moves.length} dashs`))).toBeTruthy();
+  const all = allSolutions(grid);
+  // La plus courte d'abord.
+  expect(screen.getByText(new RegExp(`en ${all.minMoves} dashs`))).toBeTruthy();
   expect(list("normal")).toHaveLength(0);
   expect(listMisses("normal")).toMatchObject([{ seed, outcome: "solve" }]);
+
+  // ◀ ▶ parcourent toutes les solutions, sans ajouter de Miss.
+  expect(screen.getByText(T.solutionOf(1, all.solutions.length, all.complete))).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: T.nextSolution }));
+  flush();
+  flush();
+  expect(screen.getByText(T.solutionOf(2, all.solutions.length, all.complete))).toBeTruthy();
+  expect(screen.getByText(new RegExp(`en ${all.solutions[1].moves.length} dashs`))).toBeTruthy();
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  flush();
+  flush();
+  expect(screen.getByText(T.solutionOf(1, all.solutions.length, all.complete))).toBeTruthy();
+  expect(listMisses("normal")).toHaveLength(1);
 });
 
 it("un stage abandonné apparaît dans l'historique", () => {

@@ -40,10 +40,12 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const dirs = dirsOf(state);
   const conf = DIFFICULTIES[difficulty];
-  // SOLVE : rejoue la solution connue de generate() (validée par solve()).
-  // `solving` = dashs restant à jouer ; une partie assistée n'entre pas au Palmarès.
+  // SOLVE : rejoue les solutions de allSolutions(), la plus courte d'abord ; ◀ ▶ passent à la voisine.
+  // `solving` = dashs restant à jouer ; une partie assistée n'entre pas au Palmarès (un seul Miss par stage).
   const [solving, setSolving] = useState<Dir[] | null>(null);
   const [assisted, setAssisted] = useState(false);
+  const [solIndex, setSolIndex] = useState(0);
+  const solveRecorded = useRef(false);
   // Essais ratés sur ce stage (GAME OVER, ou RETRY après au moins un dash) : SOLVE n'est proposé qu'à partir de 3.
   const [attempts, setAttempts] = useState(0);
   const canSolve = attempts >= SOLVE_AFTER;
@@ -63,7 +65,11 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   useEffect(() => {
     if (!won || saved.current || state.startedAt == null || state.endedAt == null) return;
     saved.current = true;
-    if (assisted) return addMiss({ difficulty, seed, outcome: "solve", left: 0, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
+    if (assisted) {
+      if (solveRecorded.current) return;
+      solveRecorded.current = true;
+      return addMiss({ difficulty, seed, outcome: "solve", left: 0, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
+    }
     addWin({ difficulty, seed, moves: state.moveEnds.length, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
   }, [won, assisted, state, difficulty, seed]);
   useEffect(() => {
@@ -71,7 +77,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   }, [won]);
 
   const leave = (then: () => void) => {
-    if (!won && state.path.length > 0) {
+    if (!won && state.path.length > 0 && !solveRecorded.current) {
       addMiss({ difficulty, seed, outcome: assisted ? "solve" : "abandon", left: state.cells - state.path.length, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
     }
     then();
@@ -80,6 +86,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   const queued = useRef<Dir | null>(null);
   const move = (dir: Dir) => {
     if (solving) return;
+    if (assisted && ended && (dir === "gauche" || dir === "droite")) return browse(dir === "gauche" ? -1 : 1);
     if (state.phase === "placement") return setCursor((c) => moveCursor(state.grid, c, dir));
     if (state.phase !== "jeu") return;
     if (sliding) queued.current = dir;
@@ -98,13 +105,20 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     if (state.moveEnds.length > 0 && state.phase === "jeu") setAttempts((n) => n + 1);
     dispatch({ type: "recommencer" });
   };
-  const solveIt = () => {
-    if (solving || won || !canSolve) return;
+  const solveIt = (index = 0) => {
+    if (solving || !canSolve || (won && !(assisted && ended))) return;
+    const sol = all.solutions[index];
     setAssisted(true);
+    setSolIndex(index);
     queued.current = null;
     dispatch({ type: "recommencer" });
-    dispatch({ type: "placer", cell: gen.solution.start, now: Date.now() });
-    setSolving(gen.solution.moves);
+    dispatch({ type: "placer", cell: sol.start, now: Date.now() });
+    setSolving(sol.moves);
+  };
+  /** Sur l'écran SOLVED : rejoue la solution précédente (-1) ou suivante (+1), en boucle. */
+  const browse = (delta: number) => {
+    const n = all.solutions.length;
+    if (n > 1) solveIt((solIndex + delta + n) % n);
   };
   // Joue le dash suivant de la solution une fois la glissade précédente affichée.
   useEffect(() => {
@@ -139,7 +153,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     space: () => (state.phase === "placement" ? place(cursor) : (ended || state.phase === "bloqué") && leave(onNewGrid)),
     enter: () => (state.phase === "placement" ? place(cursor) : ended && onNewGrid()),
     escape: () => leave(onMenu),
-    h: solveIt,
+    h: () => solveIt(),
   });
 
   // Glisser du doigt sur le plateau (mobile).
@@ -198,7 +212,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
               <Hint k="↑↓←→">{T.moveCursor}</Hint>
               <Hint k="Espace">{T.start}</Hint>
               {canSolve && (
-                <Hint k="H" onClick={solveIt}>
+                <Hint k="H" onClick={() => solveIt()}>
                   {T.solve}
                 </Hint>
               )}
@@ -221,7 +235,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
                     {T.retry}
                   </Hint>
                   {canSolve && (
-                    <Hint k="H" onClick={solveIt}>
+                    <Hint k="H" onClick={() => solveIt()}>
                       {T.solve}
                     </Hint>
                   )}
@@ -243,7 +257,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
                 {T.retry}
               </Button>
               {canSolve && (
-                <Button variant="secondary" shortcut="H" onClick={solveIt}>
+                <Button variant="secondary" shortcut="H" onClick={() => solveIt()}>
                   {T.solve}
                 </Button>
               )}
@@ -259,6 +273,17 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
             <h2 className={s.headline}>{assisted ? T.solved : perfect ? T.perfect : T.clear}</h2>
             <p className={s.body}>{T.clearBody(state.cells, state.moveEnds.length, all.minMoves)}</p>
             {!assisted && <p className={s.body}>{T.solutionsFound(all.solutions.length, all.complete)}</p>}
+            {assisted && all.solutions.length > 1 && (
+              <div className={s.solutionNav}>
+                <Button variant="secondary" label={T.prevSolution} onClick={() => browse(-1)}>
+                  ◀
+                </Button>
+                <span className={s.caption}>{T.solutionOf(solIndex + 1, all.solutions.length, all.complete)}</span>
+                <Button variant="secondary" label={T.nextSolution} onClick={() => browse(1)}>
+                  ▶
+                </Button>
+              </div>
+            )}
             <div className={s.actions}>
               <Button shortcut="Espace" onClick={onNewGrid} autoFocus>
                 {T.nextStage}

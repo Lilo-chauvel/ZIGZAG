@@ -32,6 +32,9 @@ export const T = {
   nextStage: "NEXT STAGE",
   solve: "SOLVE",
   solving: "Résolution automatique…",
+  solutionOf: (k: number, total: number, complete: boolean) => `SOLUTION ${k} / ${total}${complete ? "" : "+"}`,
+  prevSolution: "Solution précédente",
+  nextSolution: "Solution suivante",
 
   gameOver: "GAME OVER",
   gameOverBody: (left: number) => `Plus aucun dash possible. Il restait ${left} case${left > 1 ? "s" : ""}.`,
