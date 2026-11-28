@@ -91,6 +91,16 @@ export function Tabs<T extends string>({ items, value, onChange }: { items: { id
   );
 }
 
+/** Étiquette + chiffre en style compteur (DM Mono 20px) : « SOLUTIONS 3 / 12 ». */
+export function Counter({ label, value, tone = "ink", align = "start" }: { label: string; value: string; tone?: "ink" | "muted" | "danger" | "success"; align?: "start" | "end" }) {
+  return (
+    <div className={[s.counterBlock, align === "end" ? s.counterEnd : ""].join(" ")}>
+      <span className={s.caption}>{label}</span>
+      <span className={[s.counter, s[tone]].join(" ")}>{value}</span>
+    </div>
+  );
+}
+
 export function Hud({ caption, value, tone = "ink" }: { caption: string; value?: string; tone?: "ink" | "muted" | "danger" | "success" }) {
   return (
     <div className={s.hud}>

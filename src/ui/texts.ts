@@ -45,12 +45,15 @@ export const T = {
   solved: "SOLVED",
   clearBody: (cells: number, dashes: number, min: number) =>
     dashes <= min ? `${cells} cases en ${dashes} dashs : le minimum !` : `${cells} cases en ${dashes} dashs (minimum ${min})`,
-  solutionsFound: (total: number, complete: boolean) =>
-    total === 1 && complete ? "Solution unique : tu l'as trouvée !" : `Tu as trouvé une solution sur ${total}${complete ? "" : "+"}.`,
+  solutionsLabel: "SOLUTIONS",
+  newFind: "NOUVELLE !",
+  alreadyFound: "DÉJÀ TROUVÉE",
 
   dashes: (n: number) => `${n} dashs`,
-  ofSolutions: (total: number, complete: boolean) =>
-    total === 1 && complete ? "solution unique" : `1 sur ${total}${complete ? "" : "+"} solutions`,
+  /** Compteur « trouvées / total » ; « + » si l'énumération a été plafonnée. */
+  fraction: (found: number, total: number, complete: boolean) => `${found} / ${total}${complete ? "" : "+"}`,
+  ofSolutions: (found: number, total: number, complete: boolean) =>
+    total === 1 && complete ? "solution unique" : `${found} / ${total}${complete ? "" : "+"} solutions`,
   replay: "Revoir le stage",
   missAbandon: (left: number) => `GAME OVER · reste ${left}`,
   missSolve: "SOLVED",

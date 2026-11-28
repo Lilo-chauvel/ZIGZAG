@@ -34,6 +34,10 @@
 .tab { flex: 1; padding: var(--space-2) 12px; font-size: 13px; font-weight: 500; color: var(--ink-muted); background: none; border: 0; border-radius: 4px; cursor: pointer; }
 .tabSelected { color: var(--ink); background: var(--surface-raised); }
 
+/* Counter */
+.counterBlock { display: grid; gap: var(--space-1); justify-items: start; }
+.counterEnd { justify-items: end; }
+
 /* Hud */
 .hud { display: flex; justify-content: space-between; align-items: flex-end; }
 .caption { font-family: var(--font-mono); font-size: 11px; line-height: 14px; letter-spacing: 0.8px; color: var(--ink-muted); text-transform: uppercase; }

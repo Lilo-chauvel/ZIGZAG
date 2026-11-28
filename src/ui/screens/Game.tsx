@@ -3,9 +3,9 @@ import { centerCell, moveCursor } from "../../core/cursor";
 import { availableDirs, canPlace, dirsOf, newGame, reduce } from "../../core/game";
 import { DIFFICULTIES, allSolutions, generate } from "../../core/grid";
 import type { Cell, Difficulty, Dir } from "../../core/types";
-import { addMiss, addWin } from "../../store/palmares";
+import { addFoundSolution, addMiss, addWin, foundSolutions } from "../../store/palmares";
 import { Board } from "../components/Board";
-import { ArrowPad, Button, Hint, Hud } from "../components/controls";
+import { ArrowPad, Button, Counter, Hint, Hud } from "../components/controls";
 import { ringOrigin, WinRing } from "../components/WinRing";
 import { useKeyboard } from "../hooks/useKeyboard";
 import { cssMs, useReducedMotion } from "../hooks/useReducedMotion";
@@ -49,6 +49,10 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   const [assisted, setAssisted] = useState(false);
   const [solIndex, setSolIndex] = useState(0);
   const solveRecorded = useRef(false);
+  // Solutions différentes déjà trouvées sur ce stage, et si la dernière victoire en était une nouvelle.
+  const [found, setFound] = useState(() => foundSolutions(difficulty, seed).size);
+  const [newFind, setNewFind] = useState<boolean | null>(null);
+  const foundLabel = T.fraction(found, all.solutions.length, all.complete);
   // Essais ratés sur ce stage (GAME OVER, ou RETRY après au moins un dash) : SOLVE n'est proposé qu'à partir de 3.
   const [attempts, setAttempts] = useState(0);
   const canSolve = attempts >= SOLVE_AFTER;
@@ -66,14 +70,17 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   // Enregistre la victoire une seule fois.
   const saved = useRef(false);
   useEffect(() => {
-    if (review || !won || saved.current || state.startedAt == null || state.endedAt == null) return;
+    if (!won || saved.current || state.startedAt == null || state.endedAt == null) return;
     saved.current = true;
     if (assisted) {
-      if (solveRecorded.current) return;
+      if (review || solveRecorded.current) return;
       solveRecorded.current = true;
       return addMiss({ difficulty, seed, outcome: "solve", left: 0, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
     }
-    addWin({ difficulty, seed, moves: state.moveEnds.length, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
+    // Avant addWin : foundSolutions() compte aussi les victoires enregistrées.
+    setNewFind(addFoundSolution(difficulty, seed, state.path[0], dirsOf(state)));
+    if (!review) addWin({ difficulty, seed, moves: state.moveEnds.length, date: Date.now(), start: state.path[0], dirs: dirsOf(state) });
+    setFound(foundSolutions(difficulty, seed).size);
   }, [review, won, assisted, state, difficulty, seed]);
   useEffect(() => {
     if (!won) saved.current = false;
@@ -193,7 +200,14 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
         </Hint>
         <span className={s.seed}>{T.stage(seed)}</span>
       </div>
-      <Hud caption={`${review ? `${T.review} · ` : ""}${T.difficulties[difficulty]} · ${conf.size} × ${conf.size}`} value={`${visible} / ${state.cells}`} tone={tone} />
+      {review ? (
+        <div className={s.hudRow}>
+          <Counter label={T.solutionsLabel} value={foundLabel} tone="success" />
+          <Counter label={`${T.review} · ${T.difficulties[difficulty]} · ${conf.size} × ${conf.size}`} value={`${visible} / ${state.cells}`} tone={tone} align="end" />
+        </div>
+      ) : (
+        <Hud caption={`${T.difficulties[difficulty]} · ${conf.size} × ${conf.size}`} value={`${visible} / ${state.cells}`} tone={tone} />
+      )}
 
       <div className={s.boardWrap} onPointerDown={onDown} onPointerUp={onUp}>
         <Board
@@ -280,7 +294,12 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
           <>
             <h2 className={s.headline}>{assisted ? T.solved : perfect ? T.perfect : T.clear}</h2>
             <p className={s.body}>{T.clearBody(state.cells, state.moveEnds.length, all.minMoves)}</p>
-            {!assisted && <p className={s.body}>{T.solutionsFound(all.solutions.length, all.complete)}</p>}
+            {!assisted && (
+              <div className={s.found}>
+                <Counter label={T.solutionsLabel} value={foundLabel} tone="success" />
+                {review && newFind != null && <span className={[s.newFind, newFind ? "" : s.alreadyFound].join(" ")}>{newFind ? T.newFind : T.alreadyFound}</span>}
+              </div>
+            )}
             {assisted && all.solutions.length > 1 && (
               <div className={s.solutionNav}>
                 <Button variant="secondary" label={T.prevSolution} onClick={() => browse(-1)}>

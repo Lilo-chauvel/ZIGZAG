@@ -56,7 +56,7 @@ Pas de linter configuré : `tsc` en mode strict (`noUnusedLocals`, `noUnusedPara
 
 Dans les tests d'interface, ces minuteries s'avancent pas à pas (`act(() => vi.advanceTimersByTime(40))` en boucle, voir `flush()` dans `game.flow.test.tsx`) : un seul gros `advanceTimersByTime` n'exécute qu'une étape.
 
-**Persistance** : `store/palmares.ts`, clés `localStorage` versionnées (`.../v1`), chaque accès dans un `try/catch` : stockage indisponible = Palmarès vide, le jeu fonctionne.
+**Persistance** : `store/palmares.ts`, clés `localStorage` versionnées (`.../v1`), chaque accès dans un `try/catch` : stockage indisponible = Palmarès vide, le jeu fonctionne. Les solutions différentes trouvées par stage (`foundSolutions`, compteur « 3 / 12 ») ont leur propre clé ; elles incluent les victoires déjà enregistrées.
 
 ## Design system
 

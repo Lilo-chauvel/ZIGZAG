@@ -68,6 +68,36 @@ export function listMisses(difficulty: Difficulty): Miss[] {
   return Array.isArray(v) ? (v as Miss[]).filter((m) => m.difficulty === difficulty) : [];
 }
 
+// Solutions différentes trouvées par le joueur, par stage : « 3 / 12 solutions ».
+// Le mode revoir n'ajoute pas de victoire à l'historique, seulement ici.
+const FOUND_KEY = "snake-like/solutions/v1";
+const stageKey = (difficulty: Difficulty, seed: number) => `${difficulty}-${seed}`;
+const solutionKey = (start: Cell, dirs: Dir[]) => `${start[0]},${start[1]}:${dirs.join(",")}`;
+
+function readFound(): Record<string, string[]> {
+  const v = read<unknown>(FOUND_KEY, {});
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, string[]>) : {};
+}
+
+/** Solutions trouvées sur un stage (hors SOLVE), y compris celles des victoires d'avant ce compteur. */
+export function foundSolutions(difficulty: Difficulty, seed: number): Set<string> {
+  const own = readFound()[stageKey(difficulty, seed)];
+  const fromWins = list(difficulty)
+    .filter((w) => w.seed === seed && w.start && w.dirs)
+    .map((w) => solutionKey(w.start!, w.dirs!));
+  return new Set([...(Array.isArray(own) ? own : []), ...fromWins]);
+}
+
+/** Note une solution trouvée ; renvoie true si elle est nouvelle pour ce stage. */
+export function addFoundSolution(difficulty: Difficulty, seed: number, start: Cell, dirs: Dir[]): boolean {
+  const key = solutionKey(start, dirs);
+  const known = foundSolutions(difficulty, seed);
+  if (known.has(key)) return false;
+  const all = readFound();
+  write(FOUND_KEY, { ...all, [stageKey(difficulty, seed)]: [...known, key] });
+  return true;
+}
+
 const PREF_KEY = "snake-like/difficulte/v1";
 export const lastDifficulty = (): Difficulty | null => read<Difficulty | null>(PREF_KEY, null);
 export const saveDifficulty = (d: Difficulty) => write(PREF_KEY, d);

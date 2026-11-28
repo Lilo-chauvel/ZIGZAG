@@ -52,7 +52,7 @@ it("joue une grille jusqu'à la victoire et la retrouve dans le Palmarès", () =
   expect(screen.getByText(new RegExp(`${cells} cases en ${solution.moves.length} dashs`))).toBeTruthy();
   const all = allSolutions(grid);
   expect(screen.getByText(T.clearBody(cells, solution.moves.length, all.minMoves))).toBeTruthy();
-  expect(screen.getByText(T.solutionsFound(all.solutions.length, all.complete))).toBeTruthy();
+  expect(screen.getByText(T.fraction(1, all.solutions.length, all.complete))).toBeTruthy();
 
   const wins = list("normal");
   expect(wins).toHaveLength(1);
@@ -64,7 +64,7 @@ it("joue une grille jusqu'à la victoire et la retrouve dans le Palmarès", () =
 
   render(<Palmares initial="normal" onMenu={() => {}} onReplay={() => {}} />);
   expect(screen.getByText(T.stage(42))).toBeTruthy();
-  expect(screen.getByText(`${T.dashes(solution.moves.length)} · ${T.ofSolutions(all.solutions.length, all.complete)}`)).toBeTruthy();
+  expect(screen.getByText(`${T.dashes(solution.moves.length)} · ${T.ofSolutions(1, all.solutions.length, all.complete)}`)).toBeTruthy();
 });
 
 it("permet de changer de départ avant le premier dash, sans perdre le PERFECT", () => {
@@ -287,4 +287,33 @@ it("mode revoir : pas de NEXT STAGE, rien d'ajouté à l'historique, retour à l
   fireEvent.click(screen.getByRole("button", { name: new RegExp(T.backToHistory) }));
   expect(onBack).toHaveBeenCalled();
   expect(listMisses("normal")).toHaveLength(0);
+});
+
+it("mode revoir : compteur de solutions trouvées, NOUVELLE ! puis DÉJÀ TROUVÉE", () => {
+  // Graine à plusieurs solutions : on en joue deux différentes.
+  const seed = Array.from({ length: 50 }, (_, i) => i + 1).find((n) => allSolutions(generate("normal", n).grid).solutions.length > 1)!;
+  const { grid } = generate("normal", seed);
+  const all = allSolutions(grid);
+  const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} />);
+  const playSolution = (i: number) => {
+    clickCell(container, grid, all.solutions[i].start);
+    for (const d of all.solutions[i].moves) {
+      fireEvent.keyDown(window, { key: KEYS[d] });
+      flush();
+    }
+    flush();
+  };
+  const counter = (n: number) => screen.getAllByText(T.fraction(n, all.solutions.length, all.complete));
+  expect(counter(0)).toHaveLength(1); // en haut
+  playSolution(0);
+  expect(screen.getByText(T.newFind)).toBeTruthy();
+  expect(counter(1)).toHaveLength(2); // en haut et sur l'écran de fin
+  fireEvent.keyDown(window, { key: "r" });
+  playSolution(0);
+  expect(screen.getByText(T.alreadyFound)).toBeTruthy();
+  fireEvent.keyDown(window, { key: "r" });
+  playSolution(1);
+  expect(screen.getByText(T.newFind)).toBeTruthy();
+  expect(counter(2)).toHaveLength(2);
+  expect(list("normal")).toHaveLength(0); // le mode revoir n'ajoute pas de ligne à l'historique
 });
