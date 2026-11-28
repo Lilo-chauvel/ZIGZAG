@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent } from "react";
 import { centerCell, moveCursor } from "../../core/cursor";
 import { availableDirs, canPlace, dirsOf, newGame, reduce } from "../../core/game";
-import { DIFFICULTIES, generate } from "../../core/grid";
+import { DIFFICULTIES, allSolutions, generate } from "../../core/grid";
 import type { Cell, Difficulty, Dir } from "../../core/types";
 import { addMiss, addWin } from "../../store/palmares";
 import { Board } from "../components/Board";
@@ -27,6 +27,8 @@ interface Props {
 
 export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   const gen = useMemo(() => generate(difficulty, seed), [difficulty, seed]);
+  // Toutes les solutions (quelques ms au pire) : « une solution sur X », minimum de dashs.
+  const all = useMemo(() => allSolutions(gen.grid), [gen]);
   const [state, dispatch] = useReducer(reduce, undefined, () => newGame(gen.grid, difficulty, seed));
   // Curseur de placement (clavier et souris) : la case où le START sera posé.
   const [cursor, setCursor] = useState<Cell>(() => centerCell(gen.grid));
@@ -255,7 +257,8 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
         {ended && state.startedAt != null && state.endedAt != null && (
           <>
             <h2 className={s.headline}>{assisted ? T.solved : perfect ? T.perfect : T.clear}</h2>
-            <p className={s.body}>{T.clearBody(state.cells, state.moveEnds.length)}</p>
+            <p className={s.body}>{T.clearBody(state.cells, state.moveEnds.length, all.minMoves)}</p>
+            {!assisted && <p className={s.body}>{T.solutionsFound(all.solutions.length, all.complete)}</p>}
             <div className={s.actions}>
               <Button shortcut="Espace" onClick={onNewGrid} autoFocus>
                 {T.nextStage}

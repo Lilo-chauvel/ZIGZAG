@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { newGame, reduce } from "../core/game";
 import { centerCell, moveCursor } from "../core/cursor";
-import { generate } from "../core/grid";
+import { allSolutions, generate } from "../core/grid";
 import { boardGeometry } from "./components/Board";
 import { isOpen } from "../core/types";
 import { list, listMisses } from "../store/palmares";
@@ -50,6 +50,9 @@ it("joue une grille jusqu'à la victoire et la retrouve dans le Palmarès", () =
   flush(); // repassage vert + anneau
   expect(screen.getByText(T.perfect)).toBeTruthy(); // aucun REWIND utilisé
   expect(screen.getByText(new RegExp(`${cells} cases en ${solution.moves.length} dashs`))).toBeTruthy();
+  const all = allSolutions(grid);
+  expect(screen.getByText(T.clearBody(cells, solution.moves.length, all.minMoves))).toBeTruthy();
+  expect(screen.getByText(T.solutionsFound(all.solutions.length, all.complete))).toBeTruthy();
 
   const wins = list("normal");
   expect(wins).toHaveLength(1);

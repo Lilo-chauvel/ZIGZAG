@@ -38,7 +38,10 @@ export const T = {
   clear: "CLEAR!",
   perfect: "PERFECT!",
   solved: "SOLVED",
-  clearBody: (cells: number, dashes: number) => `${cells} cases en ${dashes} dashs`,
+  clearBody: (cells: number, dashes: number, min: number) =>
+    dashes <= min ? `${cells} cases en ${dashes} dashs : le minimum !` : `${cells} cases en ${dashes} dashs (minimum ${min})`,
+  solutionsFound: (total: number, complete: boolean) =>
+    total === 1 && complete ? "Solution unique : tu l'as trouvée !" : `Tu as trouvé une solution sur ${total}${complete ? "" : "+"}.`,
 
   dashes: (n: number) => `${n} dashs`,
   replay: "Rejouer le stage",
