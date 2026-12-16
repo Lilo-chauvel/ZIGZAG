@@ -21,8 +21,9 @@ Le code et ses noms de domaine restent en français (`placer`, `glisser`, `gagn�
 
 ## Workflow git
 
-- Commiter directement sur `main`. Une branche seulement si l'utilisateur la demande pour une nouvelle fonctionnalité.
+- Jamais de commit direct sur `main` : chaque changement passe par une branche et une pull request, une par issue Linear (branche `type/lilo-n-sujet`, ex. `feat/lilo-41-tuto-2` ; titre de PR avec `(LILO-n)`).
 - Avant chaque commit : `npm test` et `npm run build` doivent passer.
+- Une PR n'est fusionnée (squash) que si la CI est verte (workflow `CI`) et que les remarques de la relecture automatique (workflow `Relecture`) sont traitées ou écartées avec une raison.
 
 ## Commandes
 
