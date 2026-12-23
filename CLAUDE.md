@@ -50,6 +50,11 @@ Pas de linter configuré : `tsc` en mode strict (`noUnusedLocals`, `noUnusedPara
 
 ## Architecture
 
+**Décision (23 décembre 2026) : un seul moteur, dans l'app, séparé de la vue.**
+- Toute règle du jeu va dans `src/core/`, jamais dans un écran : le même moteur doit servir au site, aux applis (Capacitor) et à tout autre front. `Game.tsx` contient encore quelques règles (essais ratés, accès à l'Indice, Perfect, ce qui est enregistré) : ne pas en ajouter, elles doivent passer dans `core/`.
+- Pas d'API pour la logique du jeu : un dash n'attend jamais le réseau et le jeu marche hors connexion. Le serveur (Supabase, pas encore en place) est réservé aux données en ligne : comptes, sauvegarde, classement, achats, grilles du défi du jour (téléchargées 7 jours en avance, pour rester jouables hors connexion).
+- Les niveaux des mondes sont fixes, les mêmes pour tous, et gardés dans l'app.
+
 **`src/core/` est pur (aucun DOM, aucun React)** et contient toute la logique ; l'UI ne fait qu'afficher l'état et envoyer des actions.
 
 - `slide.ts` : LA règle de glissade, définie une seule fois. Le solveur (`grid.ts`), le reducer (`game.ts`) et `replay()` l'utilisent tous : toute évolution de règle passe par là.
