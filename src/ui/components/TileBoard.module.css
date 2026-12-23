@@ -20,6 +20,9 @@
 .seams { fill: none; stroke: #000; stroke-opacity: 0.1; stroke-width: 1.3; }
 
 .goal { fill: none; stroke: var(--cream-success); }
+.ghost { fill: none; stroke: var(--tile-trail-wall); pointer-events: none; animation: pulse 900ms ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 1; } to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .ghost { animation: none; } }
 /* Le personnage ne doit pas masquer la case qu'on touche. */
 .hero { pointer-events: none; }
 .label {

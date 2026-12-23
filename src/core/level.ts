@@ -76,12 +76,17 @@ export type LevelAction =
 /** Identifie une solution d'un niveau. Sert aussi de format de sauvegarde : ne pas le changer. */
 export const solutionKey = (start: Cell, dirs: readonly Dir[]) => `${cellKey(start)}:${dirs.join(",")}`;
 
-export function newLevel(difficulty: Difficulty, seed: number, { review = false, found = [] }: { review?: boolean; found?: Iterable<string> } = {}): LevelState {
-  const { grid } = generate(difficulty, seed);
+type LevelOptions = { review?: boolean; found?: Iterable<string> };
+
+export const newLevel = (difficulty: Difficulty, seed: number, options?: LevelOptions): LevelState =>
+  levelOf(newGame(generate(difficulty, seed).grid, difficulty, seed), options);
+
+/** Niveau sur une partie déjà créée : sert aussi au tuto 3, dont la grille est fixe. */
+export function levelOf(game: GameState, { review = false, found = [] }: LevelOptions = {}): LevelState {
   return {
-    game: newGame(grid, difficulty, seed),
+    game,
     review,
-    all: allSolutions(grid),
+    all: allSolutions(game.grid),
     attempts: 0,
     solving: null,
     solIndex: 0,

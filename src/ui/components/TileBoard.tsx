@@ -29,6 +29,8 @@ export interface TileBoardProps {
   stepMs: number;
   /** Arrivée à montrer (tuto 2) : un anneau pointillé. */
   goal?: Cell | null;
+  /** Départ pas encore posé (tuto 3) : le personnage attend sur cette case, dans un anneau qui pulse. */
+  ghost?: Cell | null;
   /** Mots écrits sur des cases, pour désigner leur voisine (tuto 2). */
   labels?: readonly { cell: Cell; text: string }[];
   onCellClick?: (c: Cell) => void;
@@ -36,14 +38,14 @@ export interface TileBoardProps {
 
 /** Plateau clair : des cases-chemins qui s'enfoncent sous le personnage et gardent sa couleur. */
 export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function TileBoard(
-  { grid, path, greenUpTo = 0, phase, facing, running, stepMs, goal, labels = [], onCellClick },
+  { grid, path, greenUpTo = 0, phase, facing, running, stepMs, goal, ghost, labels = [], onCellClick },
   ref,
 ) {
   const { pitch, x, y } = boardGeometry(grid);
   const rows = grid.length, cols = grid[0].length;
   const won = phase === "gagné", stuck = phase === "bloqué";
   const order = new Map(path.map(([r, c], i) => [`${r},${c}`, i]));
-  const head = path.at(-1);
+  const head = path.at(-1) ?? ghost;
 
   const tone = (i: number | undefined) => {
     if (i === undefined) return s.free;
@@ -69,7 +71,7 @@ export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function Tile
         continue;
       }
       const i = order.get(key);
-      const pressed = i !== undefined && i === path.length - 1;
+      const pressed = head?.[0] === r && head[1] === c;
       tiles.push(
         <g key={key} className={tone(i)} transform={at} onClick={onCellClick && (() => onCellClick([r, c]))}>
           <rect className={s.wall} {...TILE} />
@@ -96,6 +98,9 @@ export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function Tile
       {bushes}
       {goal && (
         <circle className={s.goal} data-goal={goal.join()} cx={x(goal[1])} cy={y(goal[0])} r={pitch * 0.26} strokeWidth={pitch * 0.06} strokeDasharray={`${pitch * 0.103} ${pitch * 0.069}`} />
+      )}
+      {ghost && !path.length && (
+        <circle className={s.ghost} data-ghost={ghost.join()} cx={x(ghost[1])} cy={y(ghost[0])} r={pitch * 0.44} strokeWidth={pitch * 0.06} />
       )}
       {head && (
         <g

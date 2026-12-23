@@ -1,6 +1,6 @@
 import { availableDirs, dirsOf, newGame, reduce, type GameState } from "./game";
 import { replay, solve } from "./grid";
-import { failsAttempt, HINT_AFTER } from "./level";
+import { failsAttempt, HINT_AFTER, levelOf, reduceLevel, type LevelAction, type LevelState } from "./level";
 import type { Cell, Dir, Grid } from "./types";
 
 /** Partie de tuto, départ déjà posé. Difficulté et graine ne servent qu'au Palmarès : un tuto n'y entre jamais. */
@@ -57,4 +57,15 @@ export function reduceTuto2(s: Tuto2State, a: Tuto2Action): Tuto2State {
       return { ...s, cue: moves[played.length] };
     }
   }
+}
+
+const TUTO3_GRID: Grid = [".....", ".....", ".....", ".###.", "....."];
+
+/** Tuto 3 : un vrai niveau sur une grille fixe. Le joueur pose son départ, et Indice joue une solution après 3 essais ratés. */
+export const newTuto3 = (): LevelState => levelOf(newGame(TUTO3_GRID, "facile", 0));
+
+export function reduceTuto3(s: LevelState, a: LevelAction): LevelState {
+  const next = reduceLevel(s, a);
+  // Rien n'est enregistré ici : après Indice, Recommencer rend vraiment la main, et la victoire compte.
+  return a.type === "recommencer" && next.assisted && !next.solving ? { ...next, assisted: false } : next;
 }

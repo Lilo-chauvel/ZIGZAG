@@ -16,8 +16,8 @@ interface Options {
   step: TutoStep;
   game: GameState;
   play: (dir: Dir) => void;
-  /** Tuto réussi, animation finie : on enchaîne sans bouton. */
-  onDone: () => void;
+  /** Tuto réussi, animation finie : on enchaîne sans bouton. Absent : l'écran affiche sa propre fin. */
+  onDone?: () => void;
   keys?: Omit<KeyHandlers, "dir">;
 }
 
@@ -56,7 +56,7 @@ export function useTuto({ step, game, play, onDone, keys }: Options) {
   done.current = onDone;
   useEffect(() => {
     if (win.stage !== "fin") return;
-    const t = setTimeout(() => done.current(), reduced ? REDUCED_PAUSE : 0);
+    const t = setTimeout(() => done.current?.(), reduced ? REDUCED_PAUSE : 0);
     return () => clearTimeout(t);
   }, [win.stage, reduced]);
 
@@ -71,7 +71,7 @@ export function useTuto({ step, game, play, onDone, keys }: Options) {
 
   /** Oublie le dash en attente (Recommencer, Indice). */
   const clearQueue = () => void (queued.current = null);
-  return { step, game, touch, slide, sliding, won, win, swipe, swiped, clearQueue };
+  return { step, game, touch, reduced, slide, sliding, won, win, swipe, swiped, clearQueue };
 }
 
 export type TutoRun = ReturnType<typeof useTuto>;
