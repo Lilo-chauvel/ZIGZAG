@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ZIGZAP (dossier/paquet encore nommés `snake_like`) : puzzle arcade où l'on dash jusqu'au premier obstacle (bord, trou, sa propre trace) ; on gagne en remplissant toutes les cases libres. Vite + TypeScript + React 18, plateau en SVG, aucun backend.
 
-Le code et ses noms de domaine restent en français (`placer`, `glisser`, `gagné`, `bloqué`, `haut`/`bas`/`gauche`/`droite`). Tout texte affiché (noms de touches et `aria-label` compris) vient de `src/ui/texts.ts`, en français, anglais et espagnol ; ne pas écrire de texte en dur dans les écrans. Le français y sert de modèle : ajouter un texte oblige (type `Texts`) à le traduire dans les deux autres langues.
+Le code et ses noms de domaine restent en français (`placer`, `glisser`, `gagné`, `bloqué`, `haut`/`bas`/`gauche`/`droite`). Tout texte affiché (noms de touches et `aria-label` compris) vient de `src/ui/texts.ts`, en français, anglais et espagnol ; ne pas écrire de texte en dur dans les écrans. Le français y sert de modèle : ajouter un texte oblige (type `Texts`) à le traduire dans les deux autres langues. La langue est celle du téléphone (`src/ui/lang.ts`), lue une fois au lancement ; toute autre langue donne l'anglais. Dans les tests (jsdom), les textes sont donc en anglais : comparer avec `T`, jamais avec un texte en dur.
 
 Vocabulaire (décidé dans LILO-21) : tout est traduit, sauf « dash » et « Perfect », gardés tels quels.
 
