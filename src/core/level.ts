@@ -94,6 +94,10 @@ export function newLevel(difficulty: Difficulty, seed: number, { review = false,
   };
 }
 
+/** Cette action rate-t-elle l'essai ? Un blocage, ou Recommencer après au moins un dash (sans compter deux fois le même essai). */
+export const failsAttempt = (before: GameState, a: Action, after: GameState) =>
+  a.type === "recommencer" ? before.phase === "jeu" && before.moveEnds.length > 0 : after.phase === "bloqué" && before.phase !== "bloqué";
+
 /** Indice est proposé après 3 essais ratés, ou tout de suite en mode revoir. */
 export const canHint = (s: LevelState) => s.review || s.attempts >= HINT_AFTER;
 
@@ -142,9 +146,8 @@ function settleWin(s: LevelState, now: number): LevelState {
 function play(s: LevelState, a: Action): LevelState {
   const game = reduce(s.game, a);
   if (game === s.game) return s;
-  const next = { ...s, game };
+  const next = { ...s, game, attempts: s.attempts + (failsAttempt(s.game, a, game) ? 1 : 0) };
   if (game.phase === s.game.phase) return next;
-  if (game.phase === "bloqué") return { ...next, attempts: s.attempts + 1 };
   if (game.phase === "gagné") return settleWin(next, game.endedAt ?? 0);
   return next;
 }
@@ -176,12 +179,11 @@ export function reduceLevel(s: LevelState, a: LevelAction): LevelState {
     }
     case "recommencer": {
       if (s.solving) return s;
-      // Un blocage est déjà compté : Recommencer ensuite ne compte pas deux fois le même essai.
-      const failed = s.game.phase === "jeu" && s.game.moveEnds.length > 0;
+      const game = reduce(s.game, a);
       return {
         ...s,
-        game: reduce(s.game, a),
-        attempts: s.attempts + (failed ? 1 : 0),
+        game,
+        attempts: s.attempts + (failsAttempt(s.game, a, game) ? 1 : 0),
         // Mode revoir : après Indice, Recommencer rend la main au joueur (partie normale).
         assisted: s.assisted && !s.review,
       };

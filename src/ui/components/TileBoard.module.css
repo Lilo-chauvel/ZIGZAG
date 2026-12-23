@@ -18,3 +18,11 @@
 .bushGround { fill: var(--bush-ground); }
 .bushEdge { fill: var(--bush-edge); }
 .seams { fill: none; stroke: #000; stroke-opacity: 0.1; stroke-width: 1.3; }
+
+.goal { fill: none; stroke: var(--cream-success); }
+/* Le personnage ne doit pas masquer la case qu'on touche. */
+.hero { pointer-events: none; }
+.label {
+  font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.8px; text-anchor: middle; pointer-events: none;
+  fill: #fff; stroke: #28552a; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; /* vert des buissons (tileArt.tsx) */
+}

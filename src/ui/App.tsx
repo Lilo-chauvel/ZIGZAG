@@ -1,14 +1,15 @@
 import { useState } from "react";
 import type { Difficulty } from "../core/types";
 import { lastDifficulty } from "../store/palmares";
-import { isFirstLaunch } from "../store/tuto";
+import { nextTuto, tutoFromUrl, type TutoStep } from "../store/tuto";
 import { Game } from "./screens/Game";
 import { Menu } from "./screens/Menu";
 import { Palmares } from "./screens/Palmares";
 import { Tuto1 } from "./screens/Tuto1";
+import { Tuto2 } from "./screens/Tuto2";
 
 type Screen =
-  | { name: "tuto" }
+  | { name: "tuto"; step: TutoStep }
   | { name: "menu" }
   | { name: "jeu"; difficulty: Difficulty; seed: number }
   /** Niveau rouvert depuis l'historique : on y revient en sortant. */
@@ -19,7 +20,10 @@ type Screen =
 const newSeed = () => 1 + Math.floor(Math.random() * 99_999);
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>(() => ({ name: isFirstLaunch() ? "tuto" : "menu" }));
+  const [screen, setScreen] = useState<Screen>(() => {
+    const step = tutoFromUrl() ?? nextTuto();
+    return step ? { name: "tuto", step } : { name: "menu" };
+  });
   const [difficulty, setDifficulty] = useState<Difficulty>(() => lastDifficulty() ?? "normal");
 
   const play = (d: Difficulty, seed = newSeed()) => {
@@ -30,8 +34,8 @@ export function App() {
 
   switch (screen.name) {
     case "tuto":
-      // Le tuto 2 prendra la suite ici (LILO-41).
-      return <Tuto1 onDone={menu} />;
+      // Le tuto 3 prendra la suite du tuto 2 ici (LILO-42).
+      return screen.step === 1 ? <Tuto1 onDone={() => setScreen({ name: "tuto", step: 2 })} /> : <Tuto2 onDone={menu} />;
     case "menu":
       return <Menu initial={difficulty} onPlay={play} onPalmares={(d) => setScreen({ name: "palmares", difficulty: d })} />;
     case "palmares":

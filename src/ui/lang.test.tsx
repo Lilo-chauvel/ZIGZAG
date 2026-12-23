@@ -29,8 +29,8 @@ describe("au lancement", () => {
     vi.resetModules();
     vi.spyOn(navigator, "languages", "get").mockReturnValue(languages);
     const { App } = await import("./App");
-    // Au tout premier lancement, c'est le tuto 1 qui s'ouvre (tuto.test.tsx) : ici, il est déjà fait.
-    markTutoDone();
+    // Au tout premier lancement, c'est le tuto 1 qui s'ouvre (tuto.test.tsx) : ici, les tutos sont déjà faits.
+    markTutoDone(2);
     render(<App />);
   }
 
