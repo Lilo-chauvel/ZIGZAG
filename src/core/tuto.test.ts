@@ -91,3 +91,9 @@ it("tuto 3 : Indice joue une solution après 3 essais ratés, puis Recommencer r
   expect(s).toMatchObject({ assisted: true, game: { phase: "gagné" } });
   expect(reduceTuto3(s, { type: "recommencer" })).toMatchObject({ assisted: false, game: { phase: "placement" } });
 });
+
+it("tuto 3 : Recommencer pendant qu'Indice joue ne change rien, la victoire reste celle d'Indice", () => {
+  const hinting = reduceTuto3({ ...newTuto3(), attempts: 3 }, { type: "indice", now: 0 });
+  expect(hinting.solving).not.toBeNull();
+  expect(reduceTuto3(hinting, { type: "recommencer" })).toEqual(hinting);
+});

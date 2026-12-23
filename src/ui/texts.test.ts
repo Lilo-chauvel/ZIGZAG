@@ -30,3 +30,14 @@ it("explique le compteur de solutions", () => {
   expect(TEXTS.fr.solutionsExplained(1, 500, false)).toBe("Tu as trouvé 1 façon de remplir cette grille, sur plus de 500.");
   expect(TEXTS.fr.solutionsExplained(1, 1, true)).toBe("Il n'y a qu'une façon de remplir cette grille.");
 });
+
+it.each([
+  ["fr", ["haut", "bas", "gauche", "droite"]],
+  ["en", ["up", "down", "left", "right"]],
+  ["es", ["arriba", "abajo", "izquierda", "derecha"]],
+] as const)("%s : chaque texte qui montre une direction donne la bonne", (l, words) => {
+  const { dashTo, undoTo, undoHintTouch, tutoSwipe } = TEXTS[l];
+  (["haut", "bas", "gauche", "droite"] as const).forEach((dir, i) => {
+    for (const text of [dashTo, undoTo, undoHintTouch, tutoSwipe]) expect(words.filter((w) => new RegExp(`\\b${w}\\b`).test(text(dir)))).toEqual([words[i]]);
+  });
+});

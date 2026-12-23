@@ -450,3 +450,35 @@ it("les rebords bordent le chemin, et laissent ouvert entre deux cases qui se su
   rerender(<TileBoard grid={["..", ".."]} path={[[0, 0], [0, 1], [1, 1], [1, 0]]} phase="gagné" greenUpTo={3} />);
   expect(rims()).toEqual([3, 3, 3, 3]); // bouts : 3 côtés ; virages : 2 côtés et l'angle
 });
+
+it("R ne coupe pas l'animation de victoire", () => {
+  const { solution } = generate("normal", 42);
+  const { container } = render(<Game difficulty="normal" seed={42} onMenu={() => {}} onNewGrid={() => {}} />);
+  clickCell(container, solution.start);
+  for (const d of solution.moves.slice(0, -1)) {
+    fireEvent.keyDown(window, { key: KEYS[d] });
+    flush();
+  }
+  fireEvent.keyDown(window, { key: KEYS[solution.moves.at(-1)!] });
+  fireEvent.keyDown(window, { key: "r" });
+  flush();
+  flush();
+  expect(screen.getByText(T.perfect)).toBeTruthy();
+});
+
+it.each([
+  ["bloqué dans un niveau, Espace passe au suivant", false, 1],
+  ["bloqué dans un niveau rouvert depuis l'Historique, Espace ne fait rien", true, 0],
+])("%s", (_, review, times) => {
+  const { start, dirs } = playUntilStuck("facile", 7);
+  const onNewGrid = vi.fn();
+  const { container } = render(<Game difficulty="facile" seed={7} onMenu={() => {}} onNewGrid={onNewGrid} review={review} />);
+  clickCell(container, start);
+  for (const d of dirs) {
+    fireEvent.keyDown(window, { key: KEYS[d] });
+    flush();
+  }
+  expect(screen.getByText(T.stuck)).toBeTruthy();
+  fireEvent.keyDown(window, { key: " " });
+  expect(onNewGrid).toHaveBeenCalledTimes(times);
+});

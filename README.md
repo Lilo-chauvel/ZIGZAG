@@ -25,6 +25,10 @@ npm run build    # site statique dans dist/
 | ← → | pendant et après une solution montrée : solution précédente / suivante |
 | H | Solution en jeu (après 3 essais) · Historique (depuis le menu) ; ↑↓ + Entrée pour rejouer un niveau |
 
+## Comportements attendus
+
+[RECETTE.md](RECETTE.md) décrit en phrases simples ce que le jeu doit faire ; chaque phrase est vérifiée par un test automatique.
+
 ## Langue
 
 Le jeu s'affiche en français, en anglais ou en espagnol selon la langue du téléphone ou du navigateur ; toute autre langue donne l'anglais.

@@ -35,6 +35,9 @@ Vocabulaire (décidé dans LILO-21) : tout est traduit, sauf « dash » et « Pe
 ## Workflow git
 
 - Jamais de commit direct sur `main` : chaque changement passe par une branche et une pull request, une par issue Linear (branche `type/lilo-n-sujet`, ex. `feat/lilo-41-tuto-2` ; titre de PR avec `(LILO-n)`).
+- Chaque PR qui change le jeu apporte deux sortes de tests (Definition of Done, LILO-8) :
+  - **tests de recette**, que Lilo comprend : le comportement attendu, en une phrase simple dans `RECETTE.md`, et la même phrase jouée dans le vrai jeu par `src/recette.test.tsx` (`comportement("…", …)`). Les deux listes doivent être identiques, dans le même ordre, sinon les tests échouent. La description de la PR recopie les phrases ajoutées ou changées, pour que Lilo les essaie ;
+  - **tests du code**, à côté du fichier testé : cas limites et détails techniques. Un bug corrigé vient avec un test qui échoue sans la correction.
 - Avant chaque commit : `npm test` et `npm run build` doivent passer.
 - Une PR n'est fusionnée (squash) que si la CI est verte (workflow `CI`).
 
@@ -44,6 +47,7 @@ Vocabulaire (décidé dans LILO-21) : tout est traduit, sauf « dash » et « Pe
 npm run dev                              # serveur de dev (régénère tokens.css)
 npm test                                 # tous les tests Vitest (jsdom)
 npx vitest run src/core/game.test.ts     # un fichier
+npx vitest run src/recette.test.tsx      # la recette (RECETTE.md)
 npx vitest run -t "se bloque"            # un test par nom
 npm run build                            # tokens → tsc (strict) → vite build → dist/
 npm run tokens                           # design/tokens.json → src/styles/tokens.css
