@@ -37,7 +37,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   const [cursor, setCursor] = useState<Cell>(() => centerCell(gen.grid));
   const reduced = useReducedMotion();
   const touch = useTouch();
-  const { visible, sliding } = useSlide(state.path.length, reduced);
+  const { shown: shownPath, visible, sliding } = useSlide(state.path, state.rewinds, reduced);
   const won = state.phase === "gagné";
   const win = useWinSequence(won && !sliding, state.path.length, reduced);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -223,7 +223,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
         <Board
           ref={svgRef}
           grid={state.grid}
-          path={state.path.slice(0, visible)}
+          path={shownPath}
           greenUpTo={win.greenUpTo}
           phase={boardPhase}
           ghost={state.phase === "placement" ? cursor : null}

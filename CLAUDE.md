@@ -61,7 +61,7 @@ Pas de linter configuré : `tsc` en mode strict (`noUnusedLocals`, `noUnusedPara
 - modifier l'algorithme de `carve`/`generate` change les grilles déjà enregistrées : le test « une graine donne toujours la même grille » dans `grid.test.ts` le signale volontairement.
 
 **UI (`src/ui/`)** : `App.tsx` gère l'écran courant par simple état (pas de routeur) ; `Game` est remonté via `key` à chaque nouvelle grille. Les animations sont des hooks à minuteries enchaînées depuis des effets React :
-- `useSlide` révèle le chemin case par case (`--step-duration`) ; une touche pressée pendant une glissade est mise en file et jouée ensuite (dans `Game.tsx`).
+- `useSlide` révèle le chemin case par case (`--step-duration`), et le retire de la même façon, un peu plus vite, quand un dash est annulé ; une touche pressée pendant une glissade est mise en file et jouée ensuite (dans `Game.tsx`).
 - `useWinSequence` : repassage en vert (`--retrace-step`) → anneau `WinRing` (Web Animations API, `--ring-expand` / `--ring-fade`) → écran de fin.
 - Les durées sont lues depuis les variables CSS via `cssMs()` ; `prefers-reduced-motion` court-circuite tout.
 
