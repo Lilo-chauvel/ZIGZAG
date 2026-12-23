@@ -1,0 +1,104 @@
+import { forwardRef, type CSSProperties, type ReactNode } from "react";
+import type { Phase } from "../../core/game";
+import { isOpen, type Cell, type Dir, type Grid } from "../../core/types";
+import { T } from "../texts";
+import { Adventurer, type Look } from "./Adventurer";
+import { BOARD_SIZE, boardGeometry } from "./Board";
+import { BERRIES, BUSH, GROUNDS } from "./tileArt";
+import s from "./TileBoard.module.css";
+
+/** Une case est dessinée sur 100 unités ; elle déborde un peu pour ne laisser aucun jour avec ses voisines. */
+const TILE = { x: -50.5, y: -50.5, width: 101, height: 101 };
+/** La case réagit quand le personnage passe la limite entre deux cases, pas quand il part. */
+const REACT_AT = 0.4;
+
+/** Choisit le dessin d'une case d'après sa position : varié, mais toujours pareil pour une même grille. */
+const variant = (r: number, c: number) => (r * 7 + c * 13 + r * c * 5) % 11;
+
+export interface TileBoardProps {
+  grid: Grid;
+  /** Chemin jusqu'à la case où se trouve le personnage, ou vers laquelle il court. */
+  path: readonly Cell[];
+  /** Les cases d'index ≤ greenUpTo sont vertes. Le départ (0) l'est toujours. */
+  greenUpTo?: number;
+  phase: Phase;
+  /** Direction du regard ; null = face au joueur. */
+  facing: Dir | null;
+  running: boolean;
+  /** Durée d'une case pendant la course (ms). */
+  stepMs: number;
+}
+
+/** Plateau clair : des cases-chemins qui s'enfoncent sous le personnage et gardent sa couleur. */
+export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function TileBoard(
+  { grid, path, greenUpTo = 0, phase, facing, running, stepMs },
+  ref,
+) {
+  const { pitch, x, y } = boardGeometry(grid);
+  const rows = grid.length, cols = grid[0].length;
+  const won = phase === "gagné", stuck = phase === "bloqué";
+  const order = new Map(path.map(([r, c], i) => [`${r},${c}`, i]));
+  const head = path.at(-1);
+
+  const tone = (i: number | undefined) => {
+    if (i === undefined) return s.free;
+    if (i === 0 || won || i <= greenUpTo) return s.green;
+    return stuck && i === path.length - 1 ? s.stuck : s.trail;
+  };
+
+  // Ligne par ligne : une case enfoncée passe sous celle du dessous.
+  const tiles: ReactNode[] = [], edges: ReactNode[] = [], seams: ReactNode[] = [], bushes: ReactNode[] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const key = `${r},${c}`, v = variant(r, c), open = isOpen(grid, r, c);
+      const at = `translate(${x(c)} ${y(r)}) scale(${pitch / 100})`;
+      if (r === rows - 1) edges.push(<rect key={key} className={open ? s.edge : s.bushEdge} transform={at} x={-50.5} y={50} width={101} height={11} />);
+      if (!open) {
+        tiles.push(<rect key={key} className={s.bushGround} transform={at} {...TILE} />);
+        bushes.push(
+          <g key={key} transform={v % 2 ? `${at} scale(-1 1)` : at}>
+            {BUSH}
+            {v % 4 === 1 && BERRIES}
+          </g>,
+        );
+        continue;
+      }
+      const i = order.get(key);
+      const pressed = i !== undefined && i === path.length - 1;
+      tiles.push(
+        <g key={key} className={tone(i)} transform={at}>
+          <rect className={s.wall} {...TILE} />
+          <g className={[s.top, pressed ? s.pressed : ""].join(" ")}>
+            <rect className={s.face} {...TILE} />
+            {GROUNDS[v % GROUNDS.length]}
+          </g>
+        </g>,
+      );
+      const left = x(c) - pitch / 2, top = y(r) - pitch / 2;
+      if (isOpen(grid, r, c + 1)) seams.push(<path key={`v${key}`} d={`M${left + pitch} ${top}v${pitch}`} />);
+      if (isOpen(grid, r + 1, c)) seams.push(<path key={`h${key}`} d={`M${left} ${top + pitch}h${pitch}`} />);
+    }
+  }
+
+  const look: Look = stuck ? "bloqué" : won || greenUpTo > 0 ? "gagné" : (facing ?? "bas");
+  const timing = { "--tile-delay": `${running ? Math.round(stepMs * REACT_AT) : 0}ms` } as CSSProperties;
+
+  return (
+    <svg ref={ref} className={s.board} style={timing} viewBox={`0 0 ${BOARD_SIZE} ${BOARD_SIZE}`} role="img" aria-label={T.board(cols, rows)}>
+      {tiles}
+      {edges}
+      <g className={s.seams}>{seams}</g>
+      {bushes}
+      {head && (
+        <g
+          style={{
+            transform: `translate(${x(head[1])}px, ${y(head[0]) + pitch * 0.27}px) scale(${pitch * 0.012})`,
+            transition: running ? `transform ${stepMs}ms linear` : undefined,
+          }}
+        >
+          <Adventurer look={look} running={running} />
+        </g>
+      )}
+    </svg>
+  );
+});

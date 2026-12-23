@@ -14,9 +14,10 @@ export function useReducedMotion() {
   return reduced;
 }
 
-/** Lit une durée CSS des tokens (« 55ms ») ; valeur de secours si absente. */
+/** Lit une durée CSS des tokens (« 55ms ») ; valeur de secours si absente. Le build réécrit « 900ms » en « .9s ». */
 export function cssMs(name: string, fallback: number) {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const n = parseFloat(v);
-  return Number.isFinite(n) ? n : fallback;
+  if (!Number.isFinite(n)) return fallback;
+  return /\ds$/.test(v) ? n * 1000 : n;
 }

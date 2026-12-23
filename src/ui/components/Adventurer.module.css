@@ -1,0 +1,19 @@
+/* Contour crème : passe devant les couleurs du dessin, sur la copie de dessous seulement. */
+.outline * { stroke: #fff6df; stroke-width: 2.6px; stroke-opacity: 1; stroke-linejoin: round; }
+
+.legA, .legB, .strideA, .strideB, .body, .arm, .lean { transform-box: view-box; }
+.strideA, .strideB { transform-origin: 0 -16px; }
+.arm { transform-origin: -4px -32px; }
+
+.running .legA { animation: lift 120ms ease-in-out infinite alternate; }
+.running .legB { animation: lift 120ms ease-in-out infinite alternate-reverse; }
+.running .strideA { animation: stride 120ms ease-in-out infinite alternate; }
+.running .strideB { animation: stride 120ms ease-in-out infinite alternate-reverse; }
+.running .body { animation: hop 120ms ease-out infinite alternate; }
+.running .arm { animation: swing 120ms ease-in-out infinite alternate-reverse; }
+.running .lean { transform: rotate(8deg); }
+
+@keyframes lift { from { transform: translateY(1px); } to { transform: translateY(-9px); } }
+@keyframes stride { from { transform: rotate(38deg); } to { transform: rotate(-34deg); } }
+@keyframes hop { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+@keyframes swing { from { transform: rotate(45deg); } to { transform: rotate(-40deg); } }

@@ -1,0 +1,20 @@
+/* La tête du personnage dépasse du plateau sur la rangée du haut. */
+.board { display: block; width: 100%; height: auto; aspect-ratio: 1; overflow: visible; }
+
+.free { --tile: var(--tile-free); --tile-wall: var(--tile-free-wall); }
+.trail { --tile: var(--tile-trail); --tile-wall: var(--tile-trail-wall); }
+.green { --tile: var(--tile-success); --tile-wall: var(--tile-success-wall); }
+.stuck { --tile: var(--tile-danger); --tile-wall: var(--tile-danger-wall); }
+
+.face { fill: var(--tile); }
+.wall { fill: var(--tile-wall); }
+.face, .wall { transition: fill var(--tile-tint) linear var(--tile-delay); }
+
+/* Seule la case sous le personnage est enfoncée ; elle se relève derrière lui avec un léger rebond. */
+.top { transition: transform var(--tile-rise) cubic-bezier(0.3, 1.7, 0.5, 1) var(--tile-delay); }
+.pressed { transform: translateY(10px); transition: transform var(--tile-press) ease-out var(--tile-delay); }
+
+.edge { fill: var(--tile-edge); }
+.bushGround { fill: var(--bush-ground); }
+.bushEdge { fill: var(--bush-edge); }
+.seams { fill: none; stroke: #000; stroke-opacity: 0.1; stroke-width: 1.3; }

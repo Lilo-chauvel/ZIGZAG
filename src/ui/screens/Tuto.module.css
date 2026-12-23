@@ -1,0 +1,20 @@
+/* Écran clair, sur toute la page : on peut glisser le doigt n'importe où, même sur le geste montré. */
+:global(body):has(.screen) { background: var(--cream-0); }
+.screen {
+  min-height: 100dvh;
+  padding: 72px 24px 24px; /* en haut : la tête du personnage dépasse du plateau */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--cream-ink);
+  background: var(--cream-0);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Le plateau rétrécit sur les petits téléphones pour que le geste et la consigne restent visibles. */
+.board { width: min(100%, 342px, max(200px, calc(100dvh - 290px))); }
+.cue { width: min(100%, 342px); margin-top: var(--space-3); }
+/* Hauteur réservée : rien ne bouge quand la consigne apparaît. */
+.help { min-height: 25px; margin: 0; font-size: 17px; line-height: 25px; text-align: center; }

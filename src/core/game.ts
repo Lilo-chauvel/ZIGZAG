@@ -37,13 +37,16 @@ const freeTest = (s: GameState) => {
 
 const head = (s: GameState) => s.path[s.path.length - 1];
 
+/** Direction pour aller d'une case à une autre de la même ligne ou colonne. */
+export const dirBetween = ([r0, c0]: Cell, [r1, c1]: Cell): Dir => (r1 < r0 ? "haut" : r1 > r0 ? "bas" : c1 < c0 ? "gauche" : "droite");
+
 /** Directions jouées, retrouvées depuis le chemin (pour la touche active et le Palmarès). */
 export function dirsOf(s: Pick<GameState, "path" | "moveEnds">): Dir[] {
   let prevEnd = 1;
   return s.moveEnds.map((end) => {
-    const [r0, c0] = s.path[prevEnd - 1], [r1, c1] = s.path[prevEnd];
+    const dir = dirBetween(s.path[prevEnd - 1], s.path[prevEnd]);
     prevEnd = end;
-    return r1 < r0 ? "haut" : r1 > r0 ? "bas" : c1 < c0 ? "gauche" : "droite";
+    return dir;
   });
 }
 

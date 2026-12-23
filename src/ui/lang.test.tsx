@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import { markTutoDone } from "../store/tuto";
 import { langFrom } from "./lang";
 
 it.each([
@@ -20,6 +21,7 @@ describe("au lancement", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.resetModules();
+    localStorage.clear();
   });
 
   /** Ouvre le jeu comme sur un téléphone réglé dans ces langues (les textes sont choisis au chargement). */
@@ -27,6 +29,8 @@ describe("au lancement", () => {
     vi.resetModules();
     vi.spyOn(navigator, "languages", "get").mockReturnValue(languages);
     const { App } = await import("./App");
+    // Au tout premier lancement, c'est le tuto 1 qui s'ouvre (tuto.test.tsx) : ici, il est déjà fait.
+    markTutoDone();
     render(<App />);
   }
 
