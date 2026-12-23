@@ -1,6 +1,8 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { reduce } from "../../core/game";
+import { restoreGame, saveGame } from "../../core/save";
 import { newTuto1, tuto1Cue } from "../../core/tuto";
+import { saveCurrent } from "../../store/partie";
 import { ARROWS } from "../components/controls";
 import { SwipeCue } from "../components/SwipeCue";
 import { TutoScreen } from "../components/TutoScreen";
@@ -14,8 +16,9 @@ const CUE_DELAY = 250;
 const HELP_DELAY = 4000;
 
 /** Tuto 1 : apprendre le dash, sans texte. Le départ est posé, un geste animé montre le prochain dash. */
-export function Tuto1({ onDone }: { onDone: () => void }) {
-  const [state, dispatch] = useReducer(reduce, undefined, newTuto1);
+export function Tuto1({ onDone, saved }: { onDone: () => void; saved?: unknown }) {
+  const [state, dispatch] = useReducer(reduce, undefined, () => restoreGame(newTuto1(), saved));
+  useEffect(() => saveCurrent({ name: "tuto", step: 1 }, saveGame(state)), [state]);
   const run = useTuto({ step: 1, game: state, play: (dir) => dispatch({ type: "glisser", dir, now: Date.now() }), onDone });
   const { sliding, won, touch } = run;
 

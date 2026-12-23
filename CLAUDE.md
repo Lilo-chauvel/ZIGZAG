@@ -64,6 +64,7 @@ Pas de linter configuré : `tsc` en mode strict (`noUnusedLocals`, `noUnusedPara
 - `grid.ts` : `generate(difficulté, graine)` construit une grille à partir d'une solution (`carve` : glissades aléatoires + trou posé après chaque arrêt), puis la revalide avec `solve()` (DFS avec retour arrière, compte les impasses = mesure de difficulté). Seuils par difficulté dans `DIFFICULTIES`. `solve()` renvoie `solvable: null` si le budget est dépassé : la grille est alors rejetée.
 - `game.ts` : reducer `reduce(state, action)` avec phases `placement → jeu → gagné | bloqué`. `moveEnds` stocke la longueur du chemin à la fin de chaque coup (Annuler) ; `dirsOf()` en déduit les directions jouées. Les horodatages (`now`) sont passés dans les actions pour garder le reducer pur.
 - `level.ts` : un niveau sur plusieurs essais, `reduceLevel(state, action)` au-dessus de `reduce`. Essais ratés, accès à Indice et son déroulé, Perfect, solutions trouvées. `outcome` et `missOnLeave()` disent quoi enregistrer, l'app l'enregistre (`saveOutcome()`).
+- `save.ts` : la partie en cours sous une forme à garder (départ et dashs, rejoués par `reduce` pour reprendre), pour les niveaux et les tutos. Sauvegarde illisible ou injouable = partie neuve. Un champ ajouté à `LevelState` ou `Tuto2State` et utile à la reprise doit y être ajouté.
 - `tuto.ts` : grilles des tutos, geste à montrer au tuto 1, essais ratés et Indice du tuto 2 (`reduceTuto2` : Indice montre le prochain dash, sans le jouer). Le tuto 3 est un vrai niveau sur une grille fixe (`levelOf()` + `reduceTuto3`), jamais enregistré. Un essai raté se définit une seule fois, `failsAttempt()` dans `level.ts`.
 
 **Graines reproductibles** : une graine = une grille, identique dans tous les moteurs JS (c'est le numéro affiché et rejoué depuis le Palmarès). Conséquences :
@@ -80,6 +81,8 @@ Pas de linter configuré : `tsc` en mode strict (`noUnusedLocals`, `noUnusedPara
 Dans les tests d'interface, ces minuteries s'avancent pas à pas (`act(() => vi.advanceTimersByTime(40))` en boucle, voir `flush()` dans `game.flow.test.tsx`) : un seul gros `advanceTimersByTime` n'exécute qu'une étape.
 
 **Persistance** : `store/palmares.ts`, clés `localStorage` versionnées (`.../v1`), chaque accès dans un `try/catch` : stockage indisponible = Palmarès vide, le jeu fonctionne. Les solutions différentes trouvées par niveau (`foundSolutions`, compteur « 3 / 12 ») ont leur propre clé ; elles incluent les victoires déjà enregistrées.
+
+**Reprise** : `store/partie.ts` garde la partie en cours (niveau, Revoir ou tuto) après chaque geste, et `App` la rouvre au lancement. Une seule à la fois ; revenir au menu ou à l'Historique l'efface. `?tuto=n` recommence toujours le tuto, sans reprise.
 
 ## Design system
 
