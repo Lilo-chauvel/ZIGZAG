@@ -94,14 +94,16 @@ describe("essais de la relecture", () => {
   /** Faux Nvidia : le n-ième appel reçoit le n-ième comportement, le dernier se répète. */
   async function relire(...comportements) {
     vi.spyOn(console, "log").mockImplementation(() => {});
-    let appels = 0;
-    serveur = createServer((req, res) => {
-      req.resume();
-      comportements[Math.min(appels++, comportements.length - 1)](res);
+    const appels = [];
+    serveur = createServer(async (req, res) => {
+      let corps = "";
+      for await (const m of req) corps += m;
+      appels.push(JSON.parse(corps).model);
+      comportements[Math.min(appels.length, comportements.length) - 1](res);
     });
     await new Promise((pret) => serveur.listen(0, "127.0.0.1", pret));
     const url = `http://127.0.0.1:${serveur.address().port}`;
-    const resultat = await demanderAvis("cle", "m", "diff", { url, delai: 300, pause: 1 }).catch((e) => e);
+    const resultat = await demanderAvis("cle", { principal: "gros", secours: "rapide" }, "diff", { url, delai: 300, pause: 1 }).catch((e) => e);
     return { resultat, appels };
   }
 
@@ -111,25 +113,32 @@ describe("essais de la relecture", () => {
     serveur.close();
   });
 
+  it("garde le modèle principal quand il répond", async () => {
+    const { resultat, appels } = await relire(repond(BON));
+    expect(appels).toEqual(["gros"]);
+    expect(resultat).toMatchObject({ modele: "gros", avis: { valide: true } });
+  });
+
   it("abandonne après 3 essais sans réponse, avec un message clair", async () => {
     const { resultat, appels } = await relire(muet);
-    expect(appels).toBe(3);
+    expect(appels).toEqual(["gros", "rapide", "rapide"]);
     expect(resultat.message).toMatch(/abandonnée après 3 essais.*n'a pas fini de répondre/);
   });
 
-  it("réessaie après un silence puis une réponse figée en route", async () => {
-    expect((await relire(muet, seFige, repond(BON))).resultat.valide).toBe(true);
+  it("passe au modèle rapide après un silence, même si une réponse se fige ensuite", async () => {
+    const { resultat } = await relire(muet, seFige, repond(BON));
+    expect(resultat).toMatchObject({ modele: "rapide", avis: { valide: true } });
   });
 
   it("redemande une réponse hors format, sans dépasser 3 essais", async () => {
     const { resultat, appels } = await relire(refuse(503), repond("Tout est bon."));
-    expect(appels).toBe(3);
+    expect(appels).toHaveLength(3);
     expect(resultat.message).toContain("format");
   });
 
   it("n'insiste pas quand la clé est refusée", async () => {
     const { resultat, appels } = await relire(refuse(401));
-    expect(appels).toBe(1);
+    expect(appels).toEqual(["gros"]);
     expect(resultat.message).toContain("NVIDIA_API_KEY");
   });
 });
