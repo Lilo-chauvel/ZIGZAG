@@ -1,0 +1,10 @@
+diff --git a/src/ui/lang.ts b/src/ui/lang.ts
+index bf57e88..eee7c28 100644
+--- a/src/ui/lang.ts
++++ b/src/ui/lang.ts
+@@ -10,4 +10,4 @@ export function langFrom(tag: string | undefined): Lang {
+ }
+ 
+ /** Langue du téléphone : la première des langues préférées du joueur. */
+-export const phoneLang = (): Lang => langFrom(navigator.languages?.[0] ?? navigator.language);
++export const phoneLang = (): Lang => langFrom(navigator.languages?.at(-1) ?? navigator.language);

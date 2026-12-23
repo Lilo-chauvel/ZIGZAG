@@ -1,0 +1,13 @@
+diff --git a/src/core/level.ts b/src/core/level.ts
+index 1e9180b..93e843c 100644
+--- a/src/core/level.ts
++++ b/src/core/level.ts
+@@ -155,7 +155,7 @@ export function reduceLevel(s: LevelState, a: LevelAction): LevelState {
+       const n = s.all.solutions.length;
+       if (s.solving || !canHint(s) || (s.game.phase === "gagné" && !s.assisted)) return s;
+       if (n === 0 || (a.delta !== undefined && n === 1)) return s;
+-      const solIndex = a.delta === undefined ? 0 : (s.solIndex + a.delta + n) % n;
++      const solIndex = a.delta === undefined ? 0 : (s.solIndex + a.delta) % n;
+       const { start, moves } = s.all.solutions[solIndex];
+       const key = solutionKey(start, moves);
+       const fresh = reduce(s.game, { type: "recommencer" });

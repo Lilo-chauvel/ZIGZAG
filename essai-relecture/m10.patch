@@ -1,0 +1,16 @@
+diff --git a/src/store/tuto.ts b/src/store/tuto.ts
+index c93cf35..7bd360d 100644
+--- a/src/store/tuto.ts
++++ b/src/store/tuto.ts
+@@ -12,9 +12,9 @@ const lastDone = () => {
+   return v === true ? LAST : v;
+ };
+ 
+-/** Rejouer un tuto déjà passé ne fait jamais reculer. */
++/** Note un tuto réussi. */
+ export const markTutoDone = (step: TutoStep) => {
+-  if (step > lastDone()) write(KEY, step);
++  write(KEY, step);
+ };
+ 
+ /** Tuto à ouvrir au lancement, ou null : tutos finis, ou traces d'une partie d'avant l'existence des tutos. */
