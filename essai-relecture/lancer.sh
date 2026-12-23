@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Temporaire : 9 PR telles quelles, puis 12 copies avec un bug glissé. 4 à la fois.
+# Temporaire : 7 bugs que les tests ne voient pas et 4 PR telles quelles, 2 à la fois.
 set -u
 git config user.name essai; git config user.email essai@localhost
 W=$GITHUB_WORKSPACE; mkdir -p /tmp/cas
@@ -9,4 +9,5 @@ for n in "${!B[@]}"; do git fetch -q origin "refs/pull/$n/head:refs/essai/pr$n";
 for n in "${!B[@]}"; do git worktree add -q --detach "/tmp/cas/pr$n" "refs/essai/pr$n"; echo "pr$n ${B[$n]}"; done > /tmp/liste
 for m in "${!P[@]}"; do n=${P[$m]}; d=/tmp/cas/$m; git worktree add -q --detach "$d" "refs/essai/pr$n"
   git -C "$d" apply "$W/essai-relecture/$m.patch" && git -C "$d" commit -qam essai; echo "$m ${B[$n]}"; done >> /tmp/liste
-sort /tmp/liste | xargs -P 4 -L 1 bash -c 'cd /tmp/cas/$0 && node $GITHUB_WORKSPACE/essai-relecture/cas.mjs $0 $1 2>&1 | sed "s/^/[$0] /"'
+for c in m03 m11 pr30 m09 m12 pr28 m05 m06 pr29 m10 pr24; do grep "^$c " /tmp/liste; done |
+  xargs -P 2 -L 1 bash -c 'cd /tmp/cas/$0 && timeout 1600 node $GITHUB_WORKSPACE/essai-relecture/cas.mjs $0 $1 2>&1 | sed "s/^/[$0] /"'
