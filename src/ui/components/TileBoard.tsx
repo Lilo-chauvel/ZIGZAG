@@ -35,7 +35,9 @@ export interface TileBoardProps {
   labels?: readonly { cell: Cell; text: string }[];
   onCellClick?: (c: Cell) => void;
   onCellHover?: (c: Cell) => void;
-  /** Miniature de l'Historique : pas de personnage ni de texture, le trajet est tracé avec un point sur le départ. */
+  /** Trace le trajet, avec un point sur le départ : une fois tout vert, le chemin ne se lit plus autrement. */
+  route?: boolean;
+  /** Miniature de l'Historique : pas de personnage ni de texture. */
   mini?: boolean;
   /** Nom accessible, « Grille 5 × 5 » par défaut. */
   label?: string;
@@ -43,7 +45,7 @@ export interface TileBoardProps {
 
 /** Plateau clair : des cases-chemins qui s'enfoncent sous le personnage et gardent sa couleur. */
 export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function TileBoard(
-  { grid, path, greenUpTo = 0, phase, facing = null, running = false, stepMs = 0, goal, ghost, labels = [], onCellClick, onCellHover, mini = false, label },
+  { grid, path, greenUpTo = 0, phase, facing = null, running = false, stepMs = 0, goal, ghost, labels = [], onCellClick, onCellHover, route = false, mini = false, label },
   ref,
 ) {
   const { pitch, width, height, x, y } = boardGeometry(grid);
@@ -108,10 +110,10 @@ export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function Tile
       {edges}
       <g className={s.seams}>{seams}</g>
       {bushes}
-      {mini && path.length > 0 && (
+      {route && path.length > 0 && (
         <g className={won ? s.routeWon : s.route}>
-          <polyline points={path.map(([r, c]) => `${x(c)},${y(r)}`).join(" ")} strokeWidth={pitch * 0.16} />
-          <circle cx={x(path[0][1])} cy={y(path[0][0])} r={pitch * 0.24} />
+          <polyline points={path.map(([r, c]) => `${x(c)},${y(r)}`).join(" ")} strokeWidth={pitch * (mini ? 0.16 : 0.1)} />
+          <circle cx={x(path[0][1])} cy={y(path[0][0])} r={pitch * (mini ? 0.24 : 0.17)} />
         </g>
       )}
       {goal && (

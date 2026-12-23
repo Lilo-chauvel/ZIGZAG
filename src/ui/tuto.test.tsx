@@ -161,7 +161,7 @@ describe("tuto 2", () => {
 });
 
 describe("tuto 3", () => {
-  const RULES = [T.tutoRulePlaceKeys(T.keys.space), T.tutoRuleDashKeys, T.tutoRuleFill];
+  const RULES = [T.tutoRulePlaceKeys(T.keys.enter), T.tutoRuleDashKeys, T.tutoRuleFill];
   const dash = (...dirs: Dir[]) => dirs.forEach((d) => (press(d), wait(1000)));
   const button = (name: string) => screen.queryByRole("button", { name: new RegExp(name) });
   const count = (n: number) => screen.queryByText(`${n} / 22`) !== null;
@@ -205,7 +205,7 @@ describe("tuto 3", () => {
     expect(ghost()).toBe("2,2");
     press("haut");
     expect(ghost()).toBe("1,2");
-    fireEvent.keyDown(window, { key: " " });
+    fireEvent.keyDown(window, { key: "Enter" });
     wait(100);
     expect(ghost()).toBeUndefined();
     expect(count(1)).toBe(true);

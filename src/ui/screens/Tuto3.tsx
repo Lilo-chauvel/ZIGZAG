@@ -48,7 +48,7 @@ export function Tuto3({ onDone }: { onDone: () => void }) {
     keys: {
       restart,
       h: hint,
-      space: () => (placing ? place(cursor) : ended && onDone()),
+      space: () => ended && onDone(),
       enter: () => (placing ? place(cursor) : ended && onDone()),
     },
   });
@@ -70,7 +70,7 @@ export function Tuto3({ onDone }: { onDone: () => void }) {
   };
 
   const rules = [
-    touch ? T.tutoRulePlace : T.tutoRulePlaceKeys(T.keys.space),
+    touch ? T.tutoRulePlace : T.tutoRulePlaceKeys(T.keys.enter),
     touch ? T.tutoRuleDash : T.tutoRuleDashKeys,
     T.tutoRuleFill,
   ];

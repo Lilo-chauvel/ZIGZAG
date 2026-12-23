@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { DIFFICULTY_ORDER, allSolutions, generate, replay } from "../../core/grid";
-import type { Miss, Win } from "../../core/level";
+import { historyOf, type Entry } from "../../core/level";
 import type { Difficulty } from "../../core/types";
 import { foundSolutions, list, listMisses } from "../../store/palmares";
-import { Hint, Tabs } from "../components/controls";
+import { Button, Hint, Tabs } from "../components/controls";
 import { TileBoard } from "../components/TileBoard";
 import { useKeyboard } from "../hooks/useKeyboard";
 import { T } from "../texts";
@@ -13,13 +13,12 @@ interface Props {
   initial: Difficulty;
   onMenu: () => void;
   onReplay: (d: Difficulty, seed: number) => void;
+  /** Rien dans l'historique : jouer un premier niveau de cette difficulté. */
+  onPlay: (d: Difficulty) => void;
 }
 
 const dateFmt = new Intl.DateTimeFormat(T.locale, { day: "numeric", month: "short" });
 const MAX_ROWS = 50;
-
-/** Entrée de l'historique : victoire, ou niveau non réussi (`miss`). */
-type Entry = { kind: "win"; win: Win } | { kind: "miss"; miss: Miss };
 
 function Row({ entry, onReplay }: { entry: Entry; onReplay: () => void }) {
   const e = entry.kind === "win" ? entry.win : entry.miss;
@@ -39,7 +38,7 @@ function Row({ entry, onReplay }: { entry: Entry; onReplay: () => void }) {
   return (
     <button type="button" className={s.row} onClick={onReplay}>
       <span className={s.thumb}>
-        <TileBoard mini grid={grid} path={path} phase={abandon ? "bloqué" : "gagné"} label={`${T.level(e.seed)} · ${meta}`} />
+        <TileBoard mini route grid={grid} path={path} phase={abandon ? "bloqué" : "gagné"} label={`${T.level(e.seed)} · ${meta}`} />
       </span>
       <span className={s.rowText}>
         <span className={s.rowTitle}>{T.level(e.seed)}</span>
@@ -50,16 +49,9 @@ function Row({ entry, onReplay }: { entry: Entry; onReplay: () => void }) {
   );
 }
 
-export function Palmares({ initial, onMenu, onReplay }: Props) {
+export function Palmares({ initial, onMenu, onReplay, onPlay }: Props) {
   const [tab, setTab] = useState<Difficulty>(initial);
-  // Victoires et niveaux non réussis mêlés, du plus récent au plus ancien.
-  const entries = useMemo<Entry[]>(
-    () =>
-      [...list(tab).map((win) => ({ kind: "win" as const, win })), ...listMisses(tab).map((miss) => ({ kind: "miss" as const, miss }))].sort(
-        (a, b) => (b.kind === "win" ? b.win.date : b.miss.date) - (a.kind === "win" ? a.win.date : a.miss.date),
-      ),
-    [tab],
-  );
+  const entries = useMemo(() => historyOf(list(tab), listMisses(tab)), [tab]);
   const shift = (delta: number) => {
     const i = DIFFICULTY_ORDER.indexOf(tab);
     setTab(DIFFICULTY_ORDER[(i + delta + DIFFICULTY_ORDER.length) % DIFFICULTY_ORDER.length]);
@@ -75,6 +67,7 @@ export function Palmares({ initial, onMenu, onReplay }: Props) {
   };
   useKeyboard({
     dir: (d) => (d === "gauche" ? shift(-1) : d === "droite" ? shift(1) : focusRow(d === "haut" ? -1 : 1)),
+    space: entries.length ? undefined : () => onPlay(tab),
     escape: onMenu,
   });
 
@@ -90,7 +83,12 @@ export function Palmares({ initial, onMenu, onReplay }: Props) {
       <Tabs items={DIFFICULTY_ORDER.map((d) => ({ id: d, label: T.difficulties[d] }))} value={tab} onChange={setTab} />
 
       {entries.length === 0 ? (
-        <p className={s.empty}>{T.empty(tab)}</p>
+        <div className={s.empty}>
+          <p className={s.body}>{T.empty(tab)}</p>
+          <Button wide shortcut={T.keys.space} onClick={() => onPlay(tab)}>
+            {T.play}
+          </Button>
+        </div>
       ) : (
         <div className={s.list} ref={listRef}>
           {entries.slice(0, MAX_ROWS).map((en) => {

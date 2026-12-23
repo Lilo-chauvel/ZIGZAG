@@ -32,6 +32,21 @@ export interface Miss {
   dirs?: Dir[];
 }
 
+/** Ligne de l'historique : niveau réussi, ou non (`miss`). */
+export type Entry = { kind: "win"; win: Win } | { kind: "miss"; miss: Miss };
+
+/** Une seule ligne par niveau, du plus récent au plus ancien : réussi l'emporte sur vu avec Indice, qui l'emporte sur pas fini. */
+export function historyOf(wins: readonly Win[], misses: readonly Miss[]): Entry[] {
+  const info = (e: Entry) => (e.kind === "win" ? { ...e.win, rank: 2 } : { ...e.miss, rank: e.miss.outcome === "solve" ? 1 : 0 });
+  const best = new Map<string, Entry>();
+  for (const e of [...wins.map((win) => ({ kind: "win" as const, win })), ...misses.map((miss) => ({ kind: "miss" as const, miss }))]) {
+    const { difficulty, seed, rank, date } = info(e), key = `${difficulty}-${seed}`, known = best.get(key);
+    const old = known && info(known);
+    if (!old || rank > old.rank || (rank === old.rank && date > old.date)) best.set(key, e);
+  }
+  return [...best.values()].sort((a, b) => info(b).date - info(a).date);
+}
+
 /** Ce qu'une fin de partie ajoute à la sauvegarde. Le moteur le dit, l'app l'enregistre. */
 export interface Outcome {
   win?: Win;
@@ -42,8 +57,10 @@ export interface Outcome {
 
 export interface LevelState {
   game: GameState;
-  /** Mode revoir : niveau rouvert depuis l'historique, rien n'y est ajouté. */
+  /** Mode revoir : niveau rouvert depuis l'historique. */
   review: boolean;
+  /** Mode revoir : le niveau est déjà réussi dans l'historique, le rejouer n'y change rien. */
+  alreadyWon: boolean;
   /** Toutes les solutions du niveau, la plus courte d'abord. */
   all: AllSolutions;
   /** Essais ratés : blocage, ou Recommencer après au moins un dash. */
@@ -76,16 +93,17 @@ export type LevelAction =
 /** Identifie une solution d'un niveau. Sert aussi de format de sauvegarde : ne pas le changer. */
 export const solutionKey = (start: Cell, dirs: readonly Dir[]) => `${cellKey(start)}:${dirs.join(",")}`;
 
-type LevelOptions = { review?: boolean; found?: Iterable<string> };
+type LevelOptions = { review?: boolean; alreadyWon?: boolean; found?: Iterable<string> };
 
 export const newLevel = (difficulty: Difficulty, seed: number, options?: LevelOptions): LevelState =>
   levelOf(newGame(generate(difficulty, seed).grid, difficulty, seed), options);
 
 /** Niveau sur une partie déjà créée : sert aussi au tuto 3, dont la grille est fixe. */
-export function levelOf(game: GameState, { review = false, found = [] }: LevelOptions = {}): LevelState {
+export function levelOf(game: GameState, { review = false, alreadyWon = false, found = [] }: LevelOptions = {}): LevelState {
   return {
     game,
     review,
+    alreadyWon,
     all: allSolutions(game.grid),
     attempts: 0,
     solving: null,
@@ -128,7 +146,7 @@ export function missOnLeave(s: LevelState, now: number): Miss | null {
 /** La partie vient d'être gagnée : décide si elle compte, et ce qu'il faut enregistrer. */
 function settleWin(s: LevelState, now: number): LevelState {
   if (s.assisted) {
-    if (s.review || s.solveRecorded) return s;
+    if (s.alreadyWon || s.solveRecorded) return s;
     return { ...s, solveRecorded: true, outcome: { miss: missOf(s, "solve", now) } };
   }
   const { difficulty, seed, path, moveEnds } = s.game;
@@ -136,13 +154,15 @@ function settleWin(s: LevelState, now: number): LevelState {
   const key = solutionKey(start, moves);
   if (s.shown.includes(key)) return { ...s, findStatus: "seen" };
   const isNew = !s.found.includes(key);
+  // Mode revoir : une première réussite remplace l'échec dans l'historique ; ensuite, plus rien à noter.
   return {
     ...s,
+    alreadyWon: s.alreadyWon || s.review,
     found: isNew ? [...s.found, key] : s.found,
     findStatus: isNew ? "new" : "already",
     outcome: {
       ...(isNew && { solution: { start, moves } }),
-      ...(!s.review && { win: { difficulty, seed, moves: moveEnds.length, date: now, start, dirs: moves } }),
+      ...(!s.alreadyWon && { win: { difficulty, seed, moves: moveEnds.length, date: now, start, dirs: moves } }),
     },
   };
 }
@@ -161,7 +181,8 @@ export function reduceLevel(s: LevelState, a: LevelAction): LevelState {
   switch (a.type) {
     case "indice": {
       const n = s.all.solutions.length;
-      if (s.solving || !canHint(s) || (s.game.phase === "gagné" && !s.assisted)) return s;
+      // Pendant une solution, on peut passer à une autre (`delta`), pas relancer la même.
+      if ((s.solving && a.delta === undefined) || !canHint(s) || (s.game.phase === "gagné" && !s.assisted)) return s;
       if (n === 0 || (a.delta !== undefined && n === 1)) return s;
       const solIndex = a.delta === undefined ? 0 : (s.solIndex + a.delta + n) % n;
       const { start, moves } = s.all.solutions[solIndex];

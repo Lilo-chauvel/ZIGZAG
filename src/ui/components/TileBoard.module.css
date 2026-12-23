@@ -20,8 +20,9 @@
 .seams { fill: none; stroke: #000; stroke-opacity: 0.1; stroke-width: 1.3; pointer-events: none; }
 .touchable { cursor: pointer; }
 
-/* Miniatures : le trajet, plus foncé que les cases. */
+/* Le trajet, plus foncé que les cases. */
 .route { --route: var(--tile-trail-wall); }
+.route, .routeWon { pointer-events: none; }
 .routeWon { --route: var(--tile-success-wall); }
 .route polyline, .routeWon polyline { fill: none; stroke: var(--route); stroke-linejoin: round; stroke-linecap: round; }
 .route circle, .routeWon circle { fill: var(--route); }
