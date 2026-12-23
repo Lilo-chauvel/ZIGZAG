@@ -8,6 +8,7 @@ import { addMiss, foundSolutions, saveOutcome } from "../../store/palmares";
 import { Board } from "../components/Board";
 import { ARROWS, ArrowPad, Button, Counter, Hint, Hud } from "../components/controls";
 import { ringOrigin, WinRing } from "../components/WinRing";
+import { useHintPlayback } from "../hooks/useHintPlayback";
 import { useKeyboard } from "../hooks/useKeyboard";
 import { cssMs, useReducedMotion } from "../hooks/useReducedMotion";
 import { useSlide } from "../hooks/useSlide";
@@ -89,14 +90,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     queued.current = null;
     dispatch({ type: "indice", delta, now: Date.now() });
   };
-  // Indice : joue le dash suivant une fois la glissade précédente affichée.
-  useEffect(() => {
-    if (!solving || sliding) return;
-    const next = () => dispatch({ type: "dashIndice", now: Date.now() });
-    if (state.phase !== "jeu" || solving.length === 0) return next();
-    const t = setTimeout(next, reduced ? 0 : cssMs("--step-duration", 55) * 3);
-    return () => clearTimeout(t);
-  }, [solving, sliding, state.phase, reduced]);
+  useHintPlayback(level, sliding, reduced ? 0 : cssMs("--step-duration", 55) * 3, () => dispatch({ type: "dashIndice", now: Date.now() }));
   const place = (cell: Cell) => {
     if (solving) return;
     setCursor(cell);

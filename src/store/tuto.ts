@@ -3,8 +3,9 @@ import { read, write } from "./storage";
 
 const KEY = "snake-like/tuto/v1";
 
-export type TutoStep = 1 | 2;
-const LAST: TutoStep = 2;
+export type TutoStep = 1 | 2 | 3;
+const STEPS: readonly TutoStep[] = [1, 2, 3];
+const LAST: TutoStep = 3;
 
 /** Dernier tuto réussi. `true` vient de l'époque où il n'y avait que le tuto 1 : ce joueur a déjà vu le menu. */
 const lastDone = () => {
@@ -21,11 +22,11 @@ export const markTutoDone = (step: TutoStep) => {
 export function nextTuto(): TutoStep | null {
   if (lastDifficulty() !== null || allWins().length > 0 || allMisses().length > 0) return null;
   const done = lastDone();
-  return done >= LAST ? null : done === 1 ? 2 : 1;
+  return STEPS.find((n) => n > done) ?? null;
 }
 
-/** Raccourci pour rejouer un tuto à volonté : `?tuto=1` ou `?tuto=2` à la fin de l'adresse. */
+/** Raccourci pour rejouer un tuto à volonté : `?tuto=1`, `?tuto=2` ou `?tuto=3` à la fin de l'adresse. */
 export function tutoFromUrl(search = window.location.search): TutoStep | null {
   const v = new URLSearchParams(search).get("tuto");
-  return v === "1" ? 1 : v === "2" ? 2 : null;
+  return STEPS.find((n) => String(n) === v) ?? null;
 }

@@ -6,10 +6,9 @@ import { T } from "../texts";
 import { TileBoard, type TileBoardProps } from "./TileBoard";
 import { ringOrigin, WinRing } from "./WinRing";
 
-/** Les 3 tutos prévus ; le tuto 3 arrive avec LILO-42. */
 const TUTOS = [1, 2, 3];
 
-interface Props extends Pick<TileBoardProps, "goal" | "labels" | "onCellClick"> {
+interface Props extends Pick<TileBoardProps, "goal" | "ghost" | "labels" | "onCellClick"> {
   run: TutoRun;
   /** À droite des points de progression. */
   count?: ReactNode;
@@ -25,7 +24,8 @@ export function TutoScreen({ run, count, title, children, ...board }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const { shown, ahead, stepMs } = slide;
   const from = shown[shown.length - 1], to = ahead[ahead.length - 1];
-  const running = sliding && from !== to;
+  // Poser le départ n'est pas une course : le personnage n'était nulle part.
+  const running = sliding && from !== undefined && from !== to;
   const celebrating = win.stage === "anneau" || win.stage === "fin";
   const ring = win.stage === "anneau" && svgRef.current ? ringOrigin(game.grid, game.path, svgRef.current.getBoundingClientRect()) : null;
 
