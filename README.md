@@ -25,6 +25,10 @@ npm run build    # site statique dans dist/
 | ← → | sur l'écran Solution : solution précédente / suivante |
 | H | Indice en jeu (après 3 essais) · Historique (depuis le menu) ; ↑↓ + Entrée pour rejouer un niveau |
 
+## Langue
+
+Le jeu s'affiche en français, en anglais ou en espagnol selon la langue du téléphone ou du navigateur ; toute autre langue donne l'anglais.
+
 ## Organisation
 
 - `src/core/` : règles du jeu en TypeScript pur, sans affichage.

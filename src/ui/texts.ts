@@ -1,4 +1,5 @@
 import type { Difficulty, Dir } from "../core/types";
+import { phoneLang } from "./lang";
 
 /**
  * Tout le vocabulaire affiché, en français, anglais et espagnol.
@@ -228,5 +229,8 @@ const es: Texts = {
 
 export const TEXTS: Record<Lang, Texts> = { fr, en, es };
 
-/** Textes affichés. Le choix selon la langue du téléphone arrive avec LILO-39. */
-export const T: Texts = TEXTS.fr;
+/** Langue du jeu, choisie une fois au lancement d'après le téléphone. */
+export const LANG: Lang = phoneLang();
+
+/** Textes affichés. */
+export const T: Texts = TEXTS[LANG];
