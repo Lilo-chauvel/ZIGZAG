@@ -187,6 +187,18 @@ describe("tuto 3", () => {
     expect(cue()).toBeUndefined();
   });
 
+  it("met en avant la règle du moment : le départ, le dash, puis tout remplir jusqu'à la victoire", () => {
+    open();
+    const now = () => [...document.querySelectorAll("ol li[class*=now]")].map((li) => li.textContent);
+    expect(now()).toEqual([RULES[0]]);
+    tap(0);
+    expect(now()).toEqual([RULES[1]]);
+    for (const d of solution) {
+      dash(d);
+      expect(now()).toEqual([RULES[2]]);
+    }
+  });
+
   it("le départ se pose au doigt ou au clavier, et se déplace tant qu'aucun dash n'est joué", () => {
     const { container } = open();
     const ghost = () => container.querySelector("[data-ghost]")?.getAttribute("data-ghost");

@@ -74,8 +74,8 @@ export function Tuto3({ onDone }: { onDone: () => void }) {
     touch ? T.tutoRuleDash : T.tutoRuleDashKeys,
     T.tutoRuleFill,
   ];
-  /** Règle mise en avant : poser le départ, puis dasher ; plus aucune une fois lancé. */
-  const now = placing ? 0 : started || solving ? -1 : 1;
+  /** Règle mise en avant : poser le départ, dasher, puis tout remplir dès le premier dash et jusqu'à la fin. */
+  const now = placing ? 0 : started || solving ? 2 : 1;
 
   return (
     <TutoScreen
