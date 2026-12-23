@@ -140,11 +140,11 @@ describe("tuto 2", () => {
   it("Indice arrive au 3e essai raté et montre le prochain dash", () => {
     open();
     for (let i = 0; i < 3; i++) {
-      expect(button(T.hint)).toBeNull();
+      expect(button(T.tutoHint)).toBeNull();
       dash("haut");
       fireEvent.click(button(T.restart)!);
     }
-    fireEvent.click(button(T.hint)!);
+    fireEvent.click(button(T.tutoHint)!);
     expect(cue()).toBe("haut");
     expect(screen.getByText(T.tutoKey(ARROWS.haut))).toBeTruthy();
     dash("haut");

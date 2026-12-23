@@ -1,6 +1,6 @@
 import { forwardRef, type CSSProperties, type ReactNode } from "react";
 import type { Phase } from "../../core/game";
-import { isOpen, type Cell, type Dir, type Grid } from "../../core/types";
+import { DIRS, isOpen, type Cell, type Dir, type Grid } from "../../core/types";
 import { T } from "../texts";
 import { Adventurer, type Look } from "./Adventurer";
 import { boardGeometry } from "./geometry";
@@ -11,6 +11,31 @@ import s from "./TileBoard.module.css";
 const TILE = { x: -50.5, y: -50.5, width: 101, height: 101 };
 /** La case réagit quand le personnage passe la limite entre deux cases, pas quand il part. */
 const REACT_AT = 0.4;
+
+/** Largeur d'un rebord. */
+const RIM = 7;
+
+/**
+ * Rebords d'une case du chemin fini : un sur chaque côté que le chemin ne traverse pas, et un petit carré dans l'angle
+ * d'un virage. De case en case, ils forment un couloir : le chemin se lit encore quand tout est vert.
+ */
+function rims(cell: Cell, before: Cell | undefined, after: Cell | undefined) {
+  const open = (dir: Dir) => [before, after].some((n) => n && n[0] === cell[0] + DIRS[dir][0] && n[1] === cell[1] + DIRS[dir][1]);
+  const up = open("haut"), down = open("bas"), left = open("gauche"), right = open("droite");
+  const a = -50.5, b = 50.5, k = b - RIM;
+  return [
+    !up && `M${a} ${a}H${b}V${-k}H${a}Z`,
+    !down && `M${a} ${k}H${b}V${b}H${a}Z`,
+    !left && `M${a} ${a}H${-k}V${b}H${a}Z`,
+    !right && `M${k} ${a}H${b}V${b}H${k}Z`,
+    up && left && `M${a} ${a}H${-k}V${-k}H${a}Z`,
+    up && right && `M${k} ${a}H${b}V${-k}H${k}Z`,
+    down && left && `M${a} ${k}H${-k}V${b}H${a}Z`,
+    down && right && `M${k} ${k}H${b}V${b}H${k}Z`,
+  ]
+    .filter(Boolean)
+    .join("");
+}
 
 /** Choisit le dessin d'une case d'après sa position : varié, mais toujours pareil pour une même grille. */
 const variant = (r: number, c: number) => (r * 7 + c * 13 + r * c * 5) % 11;
@@ -35,9 +60,7 @@ export interface TileBoardProps {
   labels?: readonly { cell: Cell; text: string }[];
   onCellClick?: (c: Cell) => void;
   onCellHover?: (c: Cell) => void;
-  /** Trace le trajet, avec un point sur le départ : une fois tout vert, le chemin ne se lit plus autrement. */
-  route?: boolean;
-  /** Miniature de l'Historique : pas de personnage ni de texture. */
+  /** Miniature de l'Historique : pas de personnage ni de texture, le trajet est tracé avec un point sur le départ. */
   mini?: boolean;
   /** Nom accessible, « Grille 5 × 5 » par défaut. */
   label?: string;
@@ -45,7 +68,7 @@ export interface TileBoardProps {
 
 /** Plateau clair : des cases-chemins qui s'enfoncent sous le personnage et gardent sa couleur. */
 export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function TileBoard(
-  { grid, path, greenUpTo = 0, phase, facing = null, running = false, stepMs = 0, goal, ghost, labels = [], onCellClick, onCellHover, route = false, mini = false, label },
+  { grid, path, greenUpTo = 0, phase, facing = null, running = false, stepMs = 0, goal, ghost, labels = [], onCellClick, onCellHover, mini = false, label },
   ref,
 ) {
   const { pitch, width, height, x, y } = boardGeometry(grid);
@@ -92,6 +115,8 @@ export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function Tile
           <g className={[s.top, pressed ? s.pressed : ""].join(" ")}>
             <rect className={s.face} {...TILE} />
             {!mini && GROUNDS[v % GROUNDS.length]}
+            {/* Avec le repassage en vert, case par case. */}
+            {!mini && i !== undefined && (won || (greenUpTo > 0 && i <= greenUpTo)) && <path className={s.rims} d={rims([r, c], path[i - 1], path[i + 1])} />}
           </g>
         </g>,
       );
@@ -110,10 +135,10 @@ export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function Tile
       {edges}
       <g className={s.seams}>{seams}</g>
       {bushes}
-      {route && path.length > 0 && (
+      {mini && path.length > 0 && (
         <g className={won ? s.routeWon : s.route}>
-          <polyline points={path.map(([r, c]) => `${x(c)},${y(r)}`).join(" ")} strokeWidth={pitch * (mini ? 0.16 : 0.1)} />
-          <circle cx={x(path[0][1])} cy={y(path[0][0])} r={pitch * (mini ? 0.24 : 0.17)} />
+          <polyline points={path.map(([r, c]) => `${x(c)},${y(r)}`).join(" ")} strokeWidth={pitch * 0.16} />
+          <circle cx={x(path[0][1])} cy={y(path[0][0])} r={pitch * 0.24} />
         </g>
       )}
       {goal && (

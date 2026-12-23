@@ -22,8 +22,8 @@ npm run build    # site statique dans dist/
 | R | Recommencer |
 | Espace | Niveau suivant (bloqué ou fin de partie) · Jouer (menu, Historique vide) ; ne pose jamais le départ |
 | Échap | menu |
-| ← → | pendant et après une solution montrée par Indice : solution précédente / suivante |
-| H | Indice en jeu (après 3 essais) · Historique (depuis le menu) ; ↑↓ + Entrée pour rejouer un niveau |
+| ← → | pendant et après une solution montrée : solution précédente / suivante |
+| H | Solution en jeu (après 3 essais) · Historique (depuis le menu) ; ↑↓ + Entrée pour rejouer un niveau |
 
 ## Langue
 
