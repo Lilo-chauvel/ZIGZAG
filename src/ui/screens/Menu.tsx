@@ -58,8 +58,8 @@ export function Menu({ initial, onPlay, onPalmares }: Props) {
 
       <div className={s.stack}>
         <div onFocus={(e) => keyboardFocus(e) && setFocus("start")} className={s.stack}>
-          <Button wide variant={focus === "start" ? "primary" : "secondary"} shortcut={focus === "start" ? "Espace" : undefined} onClick={() => onPlay(selected)}>
-            {T.start}
+          <Button wide variant={focus === "start" ? "primary" : "secondary"} shortcut={focus === "start" ? T.keys.space : undefined} onClick={() => onPlay(selected)}>
+            {T.play}
           </Button>
           {focus === "start" && (
             <>
@@ -70,7 +70,7 @@ export function Menu({ initial, onPlay, onPalmares }: Props) {
         </div>
         <div onFocus={(e) => keyboardFocus(e) && setFocus("scores")}>
           <Button wide variant={focus === "scores" ? "primary" : "secondary"} shortcut="H" onClick={() => onPalmares(selected)}>
-            {T.highScores}
+            {T.history}
           </Button>
         </div>
       </div>
@@ -78,7 +78,7 @@ export function Menu({ initial, onPlay, onPalmares }: Props) {
       <div className={s.hints}>
         <Hint k="↑↓">{T.moveCursor}</Hint>
         {focus === "start" && <Hint k="←→">{T.difficulty}</Hint>}
-        <Hint k="Espace">{focus === "start" ? T.start : T.highScores}</Hint>
+        <Hint k={T.keys.space}>{focus === "start" ? T.play : T.history}</Hint>
       </div>
     </main>
   );

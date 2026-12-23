@@ -15,6 +15,9 @@ export const DIRS: Record<Dir, Cell> = {
   droite: [0, 1],
 };
 
+/** Direction opposée : le geste qui annule un dash. */
+export const OPPOSITE: Record<Dir, Dir> = { haut: "bas", bas: "haut", gauche: "droite", droite: "gauche" };
+
 export const DIR_NAMES = Object.keys(DIRS) as Dir[];
 
 export const cellKey = (c: Cell) => `${c[0]},${c[1]}`;

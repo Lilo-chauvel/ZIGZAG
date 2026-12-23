@@ -1,6 +1,7 @@
 import { forwardRef, type ReactNode } from "react";
 import type { Phase } from "../../core/game";
 import { isOpen, type Cell, type Grid } from "../../core/types";
+import { T } from "../texts";
 import s from "./Board.module.css";
 
 /** Taille interne du plateau (viewBox). Le SVG s'adapte ensuite à son conteneur. */
@@ -82,7 +83,7 @@ export const Board = forwardRef<SVGSVGElement, BoardProps>(function Board(
       className={[s.board, started ? s.started : "", className].join(" ")}
       viewBox={`0 0 ${BOARD_SIZE} ${BOARD_SIZE}`}
       role="img"
-      aria-label={label ?? `Grille ${cols} × ${rows}`}
+      aria-label={label ?? T.board(cols, rows)}
       onPointerLeave={() => onCellHover?.(null)}
     >
       <rect className={s.bg} width={BOARD_SIZE} height={BOARD_SIZE} />

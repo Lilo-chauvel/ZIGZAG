@@ -21,13 +21,16 @@
 
 .titleBlock { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
 .stack { display: grid; gap: var(--space-2); }
-/* Hauteur réservée pour l'état le plus haut (GAME OVER) : le plateau ne bouge pas quand le pied change. */
+/* Hauteur réservée pour l'état le plus haut (bloqué) : le plateau ne bouge pas quand le pied change. */
 .foot { display: grid; gap: 12px; min-height: 150px; align-content: start; }
 .controls { display: flex; align-items: center; gap: var(--space-4); }
+/* Très petits téléphones : le pavé et « Recommencer » tiennent côte à côte. */
+@media (max-width: 359px) { .controls { gap: var(--space-2); } }
 .hints { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .hudRow { display: flex; justify-content: space-between; align-items: flex-end; }
-.found { display: flex; align-items: flex-end; gap: var(--space-3); }
+.found { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.foundText { flex: 1 1 160px; margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 .newFind { font-family: var(--font-mono); font-size: 12px; line-height: 24px; font-weight: 500; letter-spacing: 0.6px; color: var(--success); }
 .alreadyFound { color: var(--ink-muted); }
 .solutionNav { display: flex; align-items: center; gap: var(--space-3); }

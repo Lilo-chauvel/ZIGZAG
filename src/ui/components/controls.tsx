@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import type { Dir } from "../../core/types";
+import { T } from "../texts";
 import s from "./controls.module.css";
 
-const ARROWS: Record<Dir, string> = { haut: "↑", bas: "↓", gauche: "←", droite: "→" };
+export const ARROWS: Record<Dir, string> = { haut: "↑", bas: "↓", gauche: "←", droite: "→" };
 
-export function Key({ children, dir, active, disabled }: { children?: ReactNode; dir?: Dir; active?: boolean; disabled?: boolean }) {
+export function Key({ children, dir, active, disabled, undo }: { children?: ReactNode; dir?: Dir; active?: boolean; disabled?: boolean; undo?: boolean }) {
   return (
-    <kbd className={[s.key, active ? s.keyActive : "", disabled ? s.keyDisabled : ""].join(" ")} aria-label={dir ? `Flèche ${dir}` : undefined}>
+    <kbd className={[s.key, active ? s.keyActive : "", disabled ? s.keyDisabled : "", undo ? s.keyUndo : ""].join(" ")}>
       {dir ? ARROWS[dir] : children}
     </kbd>
   );
@@ -29,12 +30,15 @@ export function Hint({ k, children, onClick }: { k: ReactNode; children: ReactNo
   );
 }
 
-/** Pavé fléché en T inversé : direction jouée en Active, directions immobiles grisées. Touchable si `onDir` (mobile). */
-export function ArrowPad({ available, last, onDir }: { available: Dir[]; last: Dir | null; onDir?: (d: Dir) => void }) {
+/**
+ * Pavé fléché en T inversé : direction jouée en Active, directions immobiles grisées, geste d'annulation (`undo`) en pointillés.
+ * Touchable si `onDir` (mobile).
+ */
+export function ArrowPad({ available, last, undo = null, onDir }: { available: Dir[]; last: Dir | null; undo?: Dir | null; onDir?: (d: Dir) => void }) {
   const k = (d: Dir) => {
-    const key = <Key dir={d} active={d === last} disabled={!available.includes(d)} />;
+    const key = <Key dir={d} active={d === last} disabled={d !== undo && !available.includes(d)} undo={d === undo} />;
     return onDir ? (
-      <button type="button" className={s.padButton} aria-label={`Dash ${d}`} onClick={() => onDir(d)}>
+      <button type="button" className={s.padButton} aria-label={d === undo ? T.undoTo(d) : T.dashTo(d)} onClick={() => onDir(d)}>
         {key}
       </button>
     ) : (
@@ -79,7 +83,7 @@ export function Button({
   );
 }
 
-export function Tabs<T extends string>({ items, value, onChange }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+export function Tabs<Id extends string>({ items, value, onChange }: { items: { id: Id; label: string }[]; value: Id; onChange: (v: Id) => void }) {
   return (
     <div className={s.tabs} role="tablist">
       {items.map((it) => (

@@ -6,18 +6,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ZIGZAP (dossier/paquet encore nommés `snake_like`) : puzzle arcade où l'on dash jusqu'au premier obstacle (bord, trou, sa propre trace) ; on gagne en remplissant toutes les cases libres. Vite + TypeScript + React 18, plateau en SVG, aucun backend.
 
-Le code et ses noms de domaine restent en français (`placer`, `glisser`, `gagné`, `bloqué`, `haut`/`bas`/`gauche`/`droite`). Tout texte affiché vient de `src/ui/texts.ts` (registre arcade : cris en capitales, consignes en français) ; ne pas écrire de texte en dur dans les écrans.
+Le code et ses noms de domaine restent en français (`placer`, `glisser`, `gagné`, `bloqué`, `haut`/`bas`/`gauche`/`droite`). Tout texte affiché (noms de touches et `aria-label` compris) vient de `src/ui/texts.ts`, en français, anglais et espagnol ; ne pas écrire de texte en dur dans les écrans. Le français y sert de modèle : ajouter un texte oblige (type `Texts`) à le traduire dans les deux autres langues.
 
-| Code | Affiché |
-|---|---|
-| grille (graine) | STAGE #n |
-| départ / coup | START / dash |
-| `bloqué` / `gagné` | GAME OVER / CLEAR! (PERFECT! si réussi du premier coup : aucun essai raté avant, aucun REWIND) |
-| `annuler` / `recommencer` / nouvelle grille | REWIND / RETRY (aussi en touchant le départ) / NEXT STAGE |
-| résolution auto (solutions de `allSolutions()` rejouées, la plus courte d'abord, ◀ ▶ pour les autres ; hors Palmarès) | SOLVE → SOLVED (proposé après 3 essais : GAME OVER ou RETRY après un dash) |
-| stage rouvert depuis le Palmarès (`Game` sans `onNewGrid`) | REVOIR (pas de NEXT STAGE, retour à HISTORIQUE, rien d'ajouté au Palmarès ; SOLVE sans attendre 3 essais, les solutions montrées ne comptent pas comme trouvées) |
-| facile · normal · difficile | EASY · NORMAL · HARD (onglets, au menu sous START) |
-| Palmarès (`store/palmares.ts`) | HISTORIQUE (historique par difficulté, sans temps ni stats ; les non réussies `Miss` y sont listées à part) |
+Vocabulaire (décidé dans LILO-21) : tout est traduit, sauf « dash » et « Perfect », gardés tels quels.
+
+| Code | FR | EN | ES |
+|---|---|---|---|
+| grille (graine) | Niveau #n | Level #n | Nivel #n |
+| `play` | Jouer | Play | Jugar |
+| `bloqué` | Bloqué | Stuck | Sin salida |
+| `gagné` | Réussi | Clear | Superado |
+| `gagné` du premier coup (aucun essai raté avant, aucune annulation) | Perfect | Perfect | Perfect |
+| `recommencer` (aussi en touchant le départ) | Recommencer | Restart | Reiniciar |
+| nouvelle grille | Niveau suivant | Next level | Siguiente nivel |
+| résolution auto, écran « Solution » | Indice | Hint | Pista |
+| facile · normal · difficile (onglets, au menu sous Jouer) | Facile · Normal · Difficile | Easy · Normal · Hard | Fácil · Normal · Difícil |
+| Palmarès (`store/palmares.ts`) | Historique | History | Historial |
+| niveau rouvert depuis le Palmarès | Revoir | Review | Repasar |
+
+- **Annuler** n'a pas de bouton : on joue la direction inverse du dernier dash (`undoDir()` dans `game.ts`), même une fois bloqué. Ce geste ne peut jamais être un dash, la trace est juste derrière la tête.
+- **Indice** rejoue les solutions de `allSolutions()`, la plus courte d'abord, ◀ ▶ pour les autres ; proposé après 3 essais (blocage, ou Recommencer après un dash) ; hors Palmarès.
+- **Revoir** (`Game` sans `onNewGrid`) : pas de « Niveau suivant », retour à l'Historique, rien d'ajouté au Palmarès ; Indice sans attendre 3 essais, les solutions montrées ne comptent pas comme trouvées.
+- **Historique** : par difficulté, sans temps ni stats ; les non réussies (`Miss`) y sont listées à part.
 
 ## Workflow git
 
@@ -57,7 +67,7 @@ Pas de linter configuré : `tsc` en mode strict (`noUnusedLocals`, `noUnusedPara
 
 Dans les tests d'interface, ces minuteries s'avancent pas à pas (`act(() => vi.advanceTimersByTime(40))` en boucle, voir `flush()` dans `game.flow.test.tsx`) : un seul gros `advanceTimersByTime` n'exécute qu'une étape.
 
-**Persistance** : `store/palmares.ts`, clés `localStorage` versionnées (`.../v1`), chaque accès dans un `try/catch` : stockage indisponible = Palmarès vide, le jeu fonctionne. Les solutions différentes trouvées par stage (`foundSolutions`, compteur « 3 / 12 ») ont leur propre clé ; elles incluent les victoires déjà enregistrées.
+**Persistance** : `store/palmares.ts`, clés `localStorage` versionnées (`.../v1`), chaque accès dans un `try/catch` : stockage indisponible = Palmarès vide, le jeu fonctionne. Les solutions différentes trouvées par niveau (`foundSolutions`, compteur « 3 / 12 ») ont leur propre clé ; elles incluent les victoires déjà enregistrées.
 
 ## Design system
 

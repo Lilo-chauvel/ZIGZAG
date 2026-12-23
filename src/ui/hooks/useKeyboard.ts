@@ -10,8 +10,8 @@ const DIR_KEYS: Record<string, Dir> = {
 };
 
 export type KeyHandlers = Partial<{
-  dir: (d: Dir) => void;
-  undo: () => void; // Retour arrière
+  /** `repeat` : touche maintenue enfoncée. */
+  dir: (d: Dir, repeat: boolean) => void;
   restart: () => void; // R
   space: () => void; // Espace
   enter: () => void; // Entrée
@@ -29,8 +29,7 @@ export function useKeyboard(handlers: KeyHandlers) {
       const h = ref.current;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       let fn: (() => void) | undefined;
-      if (DIR_KEYS[k] && h.dir) fn = () => h.dir!(DIR_KEYS[k]);
-      else if (k === "Backspace") fn = h.undo;
+      if (DIR_KEYS[k] && h.dir) fn = () => h.dir!(DIR_KEYS[k], e.repeat);
       else if (k === "r") fn = h.restart;
       else if (k === " ") fn = h.space;
       else if (k === "Enter") fn = h.enter;

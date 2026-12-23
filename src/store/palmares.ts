@@ -11,7 +11,7 @@ export interface Win {
   dirs?: Dir[];
 }
 
-/** Stage non réussi : abandonné en cours de partie, ou résolu par SOLVE. */
+/** Niveau non réussi : abandonné en cours de partie, ou résolu par Indice. */
 export interface Miss {
   difficulty: Difficulty;
   seed: number;
@@ -57,7 +57,7 @@ export function list(difficulty: Difficulty): Win[] {
   return allWins().filter((w) => w.difficulty === difficulty);
 }
 
-/** Stages non réussis : listés dans l'historique, à part des victoires. */
+/** Niveaux non réussis : listés dans l'historique, à part des victoires. */
 export function addMiss(miss: Miss) {
   const v = read<unknown>(MISS_KEY, []);
   write(MISS_KEY, [miss, ...(Array.isArray(v) ? v : [])].slice(0, 500));
@@ -68,7 +68,7 @@ export function listMisses(difficulty: Difficulty): Miss[] {
   return Array.isArray(v) ? (v as Miss[]).filter((m) => m.difficulty === difficulty) : [];
 }
 
-// Solutions différentes trouvées par le joueur, par stage : « 3 / 12 solutions ».
+// Solutions différentes trouvées par le joueur, par niveau : « 3 / 12 solutions ».
 // Le mode revoir n'ajoute pas de victoire à l'historique, seulement ici.
 const FOUND_KEY = "snake-like/solutions/v1";
 const stageKey = (difficulty: Difficulty, seed: number) => `${difficulty}-${seed}`;
@@ -79,7 +79,7 @@ function readFound(): Record<string, string[]> {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, string[]>) : {};
 }
 
-/** Solutions trouvées sur un stage (hors SOLVE), y compris celles des victoires d'avant ce compteur. */
+/** Solutions trouvées sur un niveau (hors Indice), y compris celles des victoires d'avant ce compteur. */
 export function foundSolutions(difficulty: Difficulty, seed: number): Set<string> {
   const own = readFound()[stageKey(difficulty, seed)];
   const fromWins = list(difficulty)
@@ -88,7 +88,7 @@ export function foundSolutions(difficulty: Difficulty, seed: number): Set<string
   return new Set([...(Array.isArray(own) ? own : []), ...fromWins]);
 }
 
-/** Note une solution trouvée ; renvoie true si elle est nouvelle pour ce stage. */
+/** Note une solution trouvée ; renvoie true si elle est nouvelle pour ce niveau. */
 export function addFoundSolution(difficulty: Difficulty, seed: number, start: Cell, dirs: Dir[]): boolean {
   const key = solutionKey(start, dirs);
   const known = foundSolutions(difficulty, seed);

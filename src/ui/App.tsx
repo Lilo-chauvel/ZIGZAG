@@ -8,7 +8,7 @@ import { Palmares } from "./screens/Palmares";
 type Screen =
   | { name: "menu" }
   | { name: "jeu"; difficulty: Difficulty; seed: number }
-  /** Stage rouvert depuis l'historique : on y revient en sortant. */
+  /** Niveau rouvert depuis l'historique : on y revient en sortant. */
   | { name: "revoir"; difficulty: Difficulty; seed: number }
   | { name: "palmares"; difficulty: Difficulty };
 
