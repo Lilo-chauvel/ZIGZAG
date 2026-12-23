@@ -1,0 +1,13 @@
+diff --git a/src/core/level.ts b/src/core/level.ts
+index 1e9180b..0d297da 100644
+--- a/src/core/level.ts
++++ b/src/core/level.ts
+@@ -112,7 +112,7 @@ const missOf = ({ game }: LevelState, outcome: Miss["outcome"], date: number): M
+ 
+ /** Niveau quitté maintenant : ce qu'il faut noter comme non réussi, ou null. */
+ export function missOnLeave(s: LevelState, now: number): Miss | null {
+-  if (s.review || s.solveRecorded || s.game.phase === "gagné" || s.game.path.length === 0) return null;
++  if (s.review || s.game.phase === "gagné" || s.game.path.length === 0) return null;
+   return missOf(s, s.assisted ? "solve" : "abandon", now);
+ }
+ 

@@ -1,0 +1,15 @@
+diff --git a/src/ui/screens/Game.tsx b/src/ui/screens/Game.tsx
+index a9f8152..217774a 100644
+--- a/src/ui/screens/Game.tsx
++++ b/src/ui/screens/Game.tsx
+@@ -101,8 +101,8 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
+   const queued = useRef<Dir | null>(null);
+   const move = (dir: Dir, repeat = false) => {
+     if (solving) return;
+-    // Touche maintenue : elle déplace le curseur, mais ne doit pas annuler puis rejouer des dashs en rafale.
+-    if (repeat && state.phase !== "placement") return;
++    // Touche maintenue.
++    if (repeat && state.phase === "placement") return;
+     if (assisted && ended && (dir === "gauche" || dir === "droite")) return browse(dir === "gauche" ? -1 : 1);
+     if (state.phase === "placement") return setCursor((c) => moveCursor(state.grid, c, dir));
+     // Bloqué, il reste un geste : l'inverse du dernier dash, qui l'annule.

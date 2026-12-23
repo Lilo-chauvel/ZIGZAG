@@ -1,0 +1,13 @@
+diff --git a/src/ui/screens/Tuto3.tsx b/src/ui/screens/Tuto3.tsx
+index 45caa1b..993598d 100644
+--- a/src/ui/screens/Tuto3.tsx
++++ b/src/ui/screens/Tuto3.tsx
+@@ -66,7 +66,7 @@ export function Tuto3({ onDone }: { onDone: () => void }) {
+   const touchCell = (cell: Cell) => {
+     if (run.swiped.current || solving || sliding || won) return;
+     if (canPlace(game)) return place(cell);
+-    if (cell[0] === game.path[0][0] && cell[1] === game.path[0][1]) restart();
++    if (cell[0] === game.path[0][0] && cell[1] === game.path[0][0]) restart();
+   };
+ 
+   const rules = [

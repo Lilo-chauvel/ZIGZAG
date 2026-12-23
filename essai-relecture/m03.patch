@@ -1,0 +1,13 @@
+diff --git a/src/ui/texts.ts b/src/ui/texts.ts
+index 680af02..a7908bf 100644
+--- a/src/ui/texts.ts
++++ b/src/ui/texts.ts
+@@ -158,7 +158,7 @@ const en: Texts = {
+ };
+ 
+ const esDifficulties: Record<Difficulty, string> = { facile: "Fácil", normal: "Normal", difficile: "Difícil" };
+-const esDirs: Record<Dir, string> = { haut: "arriba", bas: "abajo", gauche: "la izquierda", droite: "la derecha" };
++const esDirs: Record<Dir, string> = { haut: "arriba", bas: "abajo", gauche: "la derecha", droite: "la izquierda" };
+ 
+ const es: Texts = {
+   locale: "es",

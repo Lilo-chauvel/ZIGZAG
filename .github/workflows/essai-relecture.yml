@@ -1,0 +1,27 @@
+name: Essai de la relecture (temporaire)
+# Accepté par Lilo le 23 décembre 2026. Lit le code et interroge Nvidia ; ne poste rien. À retirer avant la PR.
+on:
+  push:
+    branches: [claude/project-thread-3ucfkj]
+    paths: [.github/workflows/essai-relecture.yml]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        modele: [nvidia/nemotron-3-ultra-550b-a55b, nvidia/nemotron-3.5-lightning-30b-a3b]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash essai-relecture/lancer.sh
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          MODELE: ${{ matrix.modele }}
