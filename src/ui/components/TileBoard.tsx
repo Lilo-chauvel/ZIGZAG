@@ -27,11 +27,16 @@ export interface TileBoardProps {
   running: boolean;
   /** Durée d'une case pendant la course (ms). */
   stepMs: number;
+  /** Arrivée à montrer (tuto 2) : un anneau pointillé. */
+  goal?: Cell | null;
+  /** Mots écrits sur des cases, pour désigner leur voisine (tuto 2). */
+  labels?: readonly { cell: Cell; text: string }[];
+  onCellClick?: (c: Cell) => void;
 }
 
 /** Plateau clair : des cases-chemins qui s'enfoncent sous le personnage et gardent sa couleur. */
 export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function TileBoard(
-  { grid, path, greenUpTo = 0, phase, facing, running, stepMs },
+  { grid, path, greenUpTo = 0, phase, facing, running, stepMs, goal, labels = [], onCellClick },
   ref,
 ) {
   const { pitch, x, y } = boardGeometry(grid);
@@ -66,7 +71,7 @@ export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function Tile
       const i = order.get(key);
       const pressed = i !== undefined && i === path.length - 1;
       tiles.push(
-        <g key={key} className={tone(i)} transform={at}>
+        <g key={key} className={tone(i)} transform={at} onClick={onCellClick && (() => onCellClick([r, c]))}>
           <rect className={s.wall} {...TILE} />
           <g className={[s.top, pressed ? s.pressed : ""].join(" ")}>
             <rect className={s.face} {...TILE} />
@@ -89,8 +94,12 @@ export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function Tile
       {edges}
       <g className={s.seams}>{seams}</g>
       {bushes}
+      {goal && (
+        <circle className={s.goal} data-goal={goal.join()} cx={x(goal[1])} cy={y(goal[0])} r={pitch * 0.26} strokeWidth={pitch * 0.06} strokeDasharray={`${pitch * 0.103} ${pitch * 0.069}`} />
+      )}
       {head && (
         <g
+          className={s.hero}
           style={{
             transform: `translate(${x(head[1])}px, ${y(head[0]) + pitch * 0.27}px) scale(${pitch * 0.012})`,
             transition: running ? `transform ${stepMs}ms linear` : undefined,
@@ -99,6 +108,11 @@ export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function Tile
           <Adventurer look={look} running={running} />
         </g>
       )}
+      {labels.map(({ cell: [r, c], text }) => (
+        <text key={text} className={s.label} x={x(c)} y={y(r) + pitch * 0.08}>
+          {text}
+        </text>
+      ))}
     </svg>
   );
 });

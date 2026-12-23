@@ -61,7 +61,7 @@ Pas de linter configuré : `tsc` en mode strict (`noUnusedLocals`, `noUnusedPara
 - `grid.ts` : `generate(difficulté, graine)` construit une grille à partir d'une solution (`carve` : glissades aléatoires + trou posé après chaque arrêt), puis la revalide avec `solve()` (DFS avec retour arrière, compte les impasses = mesure de difficulté). Seuils par difficulté dans `DIFFICULTIES`. `solve()` renvoie `solvable: null` si le budget est dépassé : la grille est alors rejetée.
 - `game.ts` : reducer `reduce(state, action)` avec phases `placement → jeu → gagné | bloqué`. `moveEnds` stocke la longueur du chemin à la fin de chaque coup (Annuler) ; `dirsOf()` en déduit les directions jouées. Les horodatages (`now`) sont passés dans les actions pour garder le reducer pur.
 - `level.ts` : un niveau sur plusieurs essais, `reduceLevel(state, action)` au-dessus de `reduce`. Essais ratés, accès à Indice et son déroulé, Perfect, solutions trouvées. `outcome` et `missOnLeave()` disent quoi enregistrer, l'app l'enregistre (`saveOutcome()`).
-- `tuto.ts` : grille du tuto 1 et geste à montrer.
+- `tuto.ts` : grilles des tutos, geste à montrer au tuto 1, essais ratés et Indice du tuto 2 (`reduceTuto2` : Indice montre le prochain dash, sans le jouer). Un essai raté se définit une seule fois, `failsAttempt()` dans `level.ts`.
 
 **Graines reproductibles** : une graine = une grille, identique dans tous les moteurs JS (c'est le numéro affiché et rejoué depuis le Palmarès). Conséquences :
 - tout aléatoire dans `core/` passe par `rng(seed)` ; jamais `Math.random`, jamais `rand()` dans un comparateur de `sort` (l'ordre dépendrait du moteur) ;
@@ -70,7 +70,7 @@ Pas de linter configuré : `tsc` en mode strict (`noUnusedLocals`, `noUnusedPara
 **UI (`src/ui/`)** : `App.tsx` gère l'écran courant par simple état (pas de routeur) ; `Game` est remonté via `key` à chaque nouvelle grille. Les animations sont des hooks à minuteries enchaînées depuis des effets React :
 - `useSlide` révèle le chemin case par case (`--step-duration`), et le retire de la même façon, un peu plus vite, quand un dash est annulé ; une touche pressée pendant une glissade est mise en file et jouée ensuite (dans `Game.tsx`).
 - `useWinSequence` : repassage en vert (`--retrace-step`) → anneau `WinRing` (Web Animations API, `--ring-expand` / `--ring-fade`) → écran de fin.
-- `Tuto1` (premier lancement seulement, `store/tuto.ts`) : écran clair, `TileBoard` (cases qui s'enfoncent, personnage `Adventurer`) à la place de `Board`. Le personnage court vers `ahead`, renvoyé par `useSlide`. Ajouter un personnage = un fichier comme `Adventurer.tsx`, ses couleurs d'illustration restent dedans.
+- `Tuto1` puis `Tuto2` (premier lancement seulement, `store/tuto.ts` retient le dernier tuto réussi ; `?tuto=1` ou `?tuto=2` à la fin de l'adresse rouvre un tuto à volonté) : `useTuto` et `TutoScreen` portent ce qui leur est commun. Écran clair, `TileBoard` (cases qui s'enfoncent, personnage `Adventurer`) à la place de `Board`. Le personnage court vers `ahead`, renvoyé par `useSlide`. Ajouter un personnage = un fichier comme `Adventurer.tsx`, ses couleurs d'illustration restent dedans.
 - Les durées sont lues depuis les variables CSS via `cssMs()` ; `prefers-reduced-motion` court-circuite tout.
 
 Dans les tests d'interface, ces minuteries s'avancent pas à pas (`act(() => vi.advanceTimersByTime(40))` en boucle, voir `flush()` dans `game.flow.test.tsx`) : un seul gros `advanceTimersByTime` n'exécute qu'une étape.

@@ -1,6 +1,12 @@
 /* Écran clair, sur toute la page : on peut glisser le doigt n'importe où, même sur le geste montré. */
 :global(body):has(.screen) { background: var(--cream-0); }
 .screen {
+  /* Les composants partagés (Button) prennent ici les couleurs claires, en attendant la refonte (LILO-64). */
+  --surface-raised: var(--cream-raised);
+  --hairline: var(--cream-line);
+  --ink: var(--cream-ink);
+  --ink-muted: var(--cream-ink-muted);
+  position: relative;
   min-height: 100dvh;
   padding: 72px 24px 24px; /* en haut : la tête du personnage dépasse du plateau */
   display: flex;
@@ -18,3 +24,24 @@
 .cue { width: min(100%, 342px); margin-top: var(--space-3); }
 /* Hauteur réservée : rien ne bouge quand la consigne apparaît. */
 .help { min-height: 25px; margin: 0; font-size: 17px; line-height: 25px; text-align: center; }
+.screen :focus-visible { outline-color: var(--cream-ink); }
+
+.header { position: absolute; top: 24px; left: 24px; right: 24px; height: 24px; max-width: 342px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+.dots { display: flex; gap: var(--space-2); }
+.dot { width: 8px; height: 8px; border-radius: 4px; background: var(--cream-line); }
+.dotCurrent { width: 24px; background: var(--cream-ink); }
+.dotDone { background: var(--tile-success); }
+.count { font-family: var(--font-mono); font-size: 20px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.muted { color: var(--cream-ink-muted); }
+.success { color: var(--cream-success); }
+.danger { color: var(--cream-danger); }
+
+/* Tuto 2. Hauteurs réservées pour la phrase et le pied (au plus haut : le geste d'Indice, 13,2dvh) : le plateau ne bouge pas quand ils changent. */
+.title, .headline { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 30px; }
+.title { width: min(100%, 342px); height: 60px; margin-bottom: var(--space-4); display: flex; align-items: center; }
+.title ~ .board { width: min(100%, 342px, max(180px, calc(100dvh - 396px))); }
+.foot { width: min(100%, 342px); min-height: max(170px, calc(106px + 13.2dvh)); padding-top: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+.foot .help { text-align: left; }
+.foot .cue { width: min(100%, 30dvh); margin: 0 auto; }
+.actions { display: flex; gap: var(--space-2); padding-top: var(--space-1); }
+.actions button { height: 44px; }

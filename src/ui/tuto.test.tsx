@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { DIRS, type Dir } from "../core/types";
 import { addWin, saveDifficulty } from "../store/palmares";
-import { isFirstLaunch } from "../store/tuto";
+import { markTutoDone, nextTuto } from "../store/tuto";
 import { App } from "./App";
 import { ARROWS } from "./components/controls";
 import { T } from "./texts";
@@ -17,6 +17,7 @@ const onMenu = () => screen.queryByRole("button", { name: new RegExp(T.play) }) 
 
 beforeEach(() => {
   localStorage.clear();
+  window.history.replaceState(null, "", "/");
   vi.useFakeTimers();
 });
 afterEach(() => vi.useRealTimers());
@@ -42,7 +43,7 @@ it("la consigne n'apparaît qu'après 4 s sans rien faire, et repart de zéro à
   expect(screen.getByText(T.tutoKey(ARROWS.bas))).toBeTruthy();
 });
 
-it("suivre le geste montré remplit la grille, puis enchaîne sans bouton ; le tuto ne revient pas", () => {
+it("suivre le geste montré remplit la grille, puis enchaîne sans bouton sur le tuto 2, où l'on revient au lancement suivant", () => {
   const { unmount } = render(<App />);
   for (let i = 0; i < 5; i++) {
     expect(screen.queryAllByRole("button")).toHaveLength(0);
@@ -51,10 +52,10 @@ it("suivre le geste montré remplit la grille, puis enchaîne sans bouton ; le t
   }
   expect(cue()).toBeUndefined();
   wait(2500);
-  expect(onMenu()).toBe(true);
+  expect(screen.getByText(T.tutoFind)).toBeTruthy();
   unmount();
   render(<App />);
-  expect(onMenu()).toBe(true);
+  expect(screen.getByText(T.tutoFind)).toBeTruthy();
 });
 
 it("se joue au doigt n'importe où sur l'écran, et le geste inverse annule", () => {
@@ -87,7 +88,84 @@ it.each([
   ["a déjà choisi une difficulté", () => saveDifficulty("facile")],
 ])("un joueur d'avant les tutos qui %s arrive au menu", (_, before) => {
   before();
-  expect(isFirstLaunch()).toBe(false);
+  expect(nextTuto()).toBeNull();
   render(<App />);
   expect(onMenu()).toBe(true);
+});
+
+describe("tuto 2", () => {
+  const dash = (...dirs: Dir[]) => dirs.forEach((d) => (press(d), wait(1000)));
+  const button = (name: string) => screen.queryByRole("button", { name: new RegExp(name) });
+  const count = (n: number) => screen.queryByText(`${n} / 13`) !== null;
+  const open = () => {
+    markTutoDone(1);
+    return render(<App />);
+  };
+
+  it("s'ouvre sur sa phrase, le départ et l'arrivée ; ils laissent la place dès le premier dash", () => {
+    const { container } = open();
+    for (const text of [T.tutoFind, T.tutoStart, T.tutoGoal]) expect(screen.getByText(text)).toBeTruthy();
+    expect(container.querySelector("[data-goal]")?.getAttribute("data-goal")).toBe("2,2");
+    expect(cue()).toBeUndefined();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    wait(6000);
+    expect(cue()).toBeUndefined();
+    dash("haut");
+    for (const text of [T.tutoFind, T.tutoStart, T.tutoGoal]) expect(screen.queryByText(text)).toBeNull();
+    expect(container.querySelector("[data-goal]")).not.toBeNull();
+  });
+
+  it("grille remplie : on passe au menu sans bouton, et les tutos ne reviennent pas", () => {
+    const { unmount } = open();
+    dash("haut", "droite", "bas", "gauche", "haut", "droite");
+    wait(2500);
+    expect(onMenu()).toBe(true);
+    unmount();
+    render(<App />);
+    expect(onMenu()).toBe(true);
+  });
+
+  it("bloqué : le geste inverse annule, Recommencer ramène au départ", () => {
+    open();
+    dash("bas", "droite", "haut", "gauche");
+    expect(screen.getByText(T.stuck)).toBeTruthy();
+    expect(screen.getByText(T.undoHint(ARROWS.droite))).toBeTruthy();
+    dash("droite");
+    expect(screen.queryByText(T.stuck)).toBeNull();
+    fireEvent.click(button(T.restart)!);
+    expect(count(1)).toBe(true);
+  });
+
+  it("Indice arrive au 3e essai raté et montre le prochain dash", () => {
+    open();
+    for (let i = 0; i < 3; i++) {
+      expect(button(T.hint)).toBeNull();
+      dash("haut");
+      fireEvent.click(button(T.restart)!);
+    }
+    fireEvent.click(button(T.hint)!);
+    expect(cue()).toBe("haut");
+    expect(screen.getByText(T.tutoKey(ARROWS.haut))).toBeTruthy();
+    dash("haut");
+    expect(cue()).toBeUndefined();
+  });
+
+  it("toucher le départ recommence", () => {
+    const { container } = open();
+    dash("haut");
+    // Cases libres dans l'ordre de lecture : le départ [1,1] est la quatrième.
+    fireEvent.click(container.querySelectorAll("main svg > g[class*=free], main svg > g[class*=green], main svg > g[class*=trail]")[3]);
+    expect(count(1)).toBe(true);
+  });
+});
+
+it.each([
+  ["?tuto=1", () => expect(cue()).toBe("droite")],
+  ["?tuto=2", () => expect(screen.getByText(T.tutoFind)).toBeTruthy()],
+  ["?tuto=9", () => expect(onMenu()).toBe(true)],
+])("%s rouvre un tuto même quand ils sont finis", (search, check) => {
+  markTutoDone(2);
+  window.history.replaceState(null, "", `/${search}`);
+  render(<App />);
+  check();
 });
