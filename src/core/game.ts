@@ -1,5 +1,5 @@
 import { slide } from "./slide";
-import { DIR_NAMES, cellKey, countOpen, isOpen, type Cell, type Difficulty, type Dir, type Grid } from "./types";
+import { DIR_NAMES, OPPOSITE, cellKey, countOpen, isOpen, type Cell, type Difficulty, type Dir, type Grid } from "./types";
 
 export type Phase = "placement" | "jeu" | "gagné" | "bloqué";
 
@@ -16,7 +16,7 @@ export interface GameState {
   phase: Phase;
   startedAt: number | null;
   endedAt: number | null;
-  /** Nombre d'Annuler utilisés : 0 à la fin = PERFECT. */
+  /** Nombre d'Annuler utilisés : 0 à la fin = Perfect. */
   rewinds: number;
 }
 
@@ -45,6 +45,16 @@ export function dirsOf(s: Pick<GameState, "path" | "moveEnds">): Dir[] {
     prevEnd = end;
     return r1 < r0 ? "haut" : r1 > r0 ? "bas" : c1 < c0 ? "gauche" : "droite";
   });
+}
+
+/**
+ * Geste qui annule le dernier dash : la direction inverse, ou null s'il n'y a rien à annuler.
+ * Jamais ambigu : la case juste derrière la tête porte la trace, donc ce geste ne peut pas être un dash.
+ */
+export function undoDir(s: GameState): Dir | null {
+  if (s.phase !== "jeu" && s.phase !== "bloqué") return null;
+  const last = dirsOf(s).at(-1);
+  return last ? OPPOSITE[last] : null;
 }
 
 /** Directions qui font avancer le serpent (pour griser les autres touches). */
@@ -76,6 +86,7 @@ export function reduce(s: GameState, a: Action): GameState {
       return settle({ ...s, path: [a.cell], moveEnds: [], startedAt: a.now }, a.now);
     }
     case "glisser": {
+      if (a.dir === undoDir(s)) return reduce(s, { type: "annuler" });
       if (s.phase !== "jeu") return s;
       const trail = slide(freeTest(s), head(s), a.dir);
       if (trail.length === 0) return s;
@@ -84,7 +95,7 @@ export function reduce(s: GameState, a: Action): GameState {
     }
     case "annuler": {
       if (s.phase === "placement" || s.phase === "gagné") return s;
-      // Retirer un départ sans dash n'est pas un REWIND : on peut changer de départ sans perdre le PERFECT.
+      // Retirer un départ sans dash n'est pas une annulation : on peut changer de départ sans perdre le Perfect.
       if (s.moveEnds.length === 0) return { ...s, path: [], phase: "placement", startedAt: null, endedAt: null };
       const moveEnds = s.moveEnds.slice(0, -1);
       const keep = moveEnds.length ? moveEnds[moveEnds.length - 1] : 1;

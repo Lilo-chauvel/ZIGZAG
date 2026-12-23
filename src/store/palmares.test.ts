@@ -10,7 +10,7 @@ it("enregistre les victoires par difficulté, la plus récente d'abord", () => {
   expect(list("difficile")).toEqual([]);
 });
 
-it("garde les stages non réussis à part des victoires", () => {
+it("garde les niveaux non réussis à part des victoires", () => {
   addMiss({ difficulty: "normal", seed: 4, outcome: "abandon", left: 6, date: 1 });
   addMiss({ difficulty: "facile", seed: 5, outcome: "solve", left: 0, date: 2 });
   expect(listMisses("normal").map((m) => m.seed)).toEqual([4]);
@@ -29,7 +29,7 @@ it("survit à un stockage indisponible", () => {
   vi.restoreAllMocks();
 });
 
-it("compte les solutions différentes trouvées par stage, victoires comprises", () => {
+it("compte les solutions différentes trouvées par niveau, victoires comprises", () => {
   addWin({ difficulty: "normal", seed: 7, moves: 2, date: 1, start: [0, 0], dirs: ["droite", "bas"] });
   expect(foundSolutions("normal", 7).size).toBe(1);
   expect(addFoundSolution("normal", 7, [0, 0], ["droite", "bas"])).toBe(false); // déjà trouvée

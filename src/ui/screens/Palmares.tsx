@@ -14,10 +14,10 @@ interface Props {
   onReplay: (d: Difficulty, seed: number) => void;
 }
 
-const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+const dateFmt = new Intl.DateTimeFormat(T.locale, { day: "numeric", month: "short" });
 const MAX_ROWS = 50;
 
-/** Entrée de l'historique : victoire, ou stage non réussi (`miss`). */
+/** Entrée de l'historique : victoire, ou niveau non réussi (`miss`). */
 type Entry = { kind: "win"; win: Win } | { kind: "miss"; miss: Miss };
 
 function Row({ entry, onReplay }: { entry: Entry; onReplay: () => void }) {
@@ -34,14 +34,14 @@ function Row({ entry, onReplay }: { entry: Entry; onReplay: () => void }) {
       ? `${T.dashes(entry.win.moves)} · ${T.ofSolutions(found, all.solutions.length, all.complete)}`
       : abandon
         ? T.missAbandon(entry.miss.left)
-        : T.missSolve;
+        : T.missHint;
   return (
     <button type="button" className={s.row} onClick={onReplay}>
       <span className={s.thumb}>
-        <Board grid={grid} path={path} phase={abandon ? "bloqué" : "gagné"} hideStartRing label={`${T.stage(e.seed)} · ${meta}`} />
+        <Board grid={grid} path={path} phase={abandon ? "bloqué" : "gagné"} hideStartRing label={`${T.level(e.seed)} · ${meta}`} />
       </span>
       <span className={s.rowText}>
-        <span className={s.rowTitle}>{T.stage(e.seed)}</span>
+        <span className={s.rowTitle}>{T.level(e.seed)}</span>
         <span className={[s.rowMeta, abandon ? s.rowMiss : ""].join(" ")}>{meta}</span>
       </span>
       <span className={s.rowDate}>{dateFmt.format(e.date)}</span>
@@ -51,7 +51,7 @@ function Row({ entry, onReplay }: { entry: Entry; onReplay: () => void }) {
 
 export function Palmares({ initial, onMenu, onReplay }: Props) {
   const [tab, setTab] = useState<Difficulty>(initial);
-  // Victoires et stages non réussis mêlés, du plus récent au plus ancien.
+  // Victoires et niveaux non réussis mêlés, du plus récent au plus ancien.
   const entries = useMemo<Entry[]>(
     () =>
       [...list(tab).map((win) => ({ kind: "win" as const, win })), ...listMisses(tab).map((miss) => ({ kind: "miss" as const, miss }))].sort(
@@ -64,7 +64,7 @@ export function Palmares({ initial, onMenu, onReplay }: Props) {
     setTab(DIFFICULTY_ORDER[(i + delta + DIFFICULTY_ORDER.length) % DIFFICULTY_ORDER.length]);
   };
 
-  // ↑↓ parcourent les stages (Entrée rejoue celui qui a le focus).
+  // ↑↓ parcourent les niveaux (Entrée rejoue celui qui a le focus).
   const listRef = useRef<HTMLDivElement>(null);
   const focusRow = (delta: number) => {
     const rows = [...(listRef.current?.querySelectorAll("button") ?? [])];
@@ -80,8 +80,8 @@ export function Palmares({ initial, onMenu, onReplay }: Props) {
   return (
     <main className={s.screen}>
       <div className={s.header}>
-        <h1 className={s.headline}>{T.highScores}</h1>
-        <Hint k="Échap" onClick={onMenu}>
+        <h1 className={s.headline}>{T.history}</h1>
+        <Hint k={T.keys.escape} onClick={onMenu}>
           {T.menu}
         </Hint>
       </div>
@@ -103,7 +103,7 @@ export function Palmares({ initial, onMenu, onReplay }: Props) {
       <div className={s.hints}>
         <Hint k="←→">{T.difficulty}</Hint>
         <Hint k="↑↓">{T.moveCursor}</Hint>
-        <Hint k="Entrée">{T.replay}</Hint>
+        <Hint k={T.keys.enter}>{T.replay}</Hint>
       </div>
     </main>
   );

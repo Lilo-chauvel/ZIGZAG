@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { newGame, reduce } from "../core/game";
+import { availableDirs, dirsOf, newGame, reduce } from "../core/game";
 import { centerCell, moveCursor } from "../core/cursor";
 import { allSolutions, generate } from "../core/grid";
 import { boardGeometry } from "./components/Board";
-import { isOpen } from "../core/types";
+import { DIRS, OPPOSITE, isOpen, type Difficulty } from "../core/types";
+import { ARROWS } from "./components/controls";
 import { list, listMisses } from "../store/palmares";
 import { Game } from "./screens/Game";
 import { Palmares } from "./screens/Palmares";
@@ -48,11 +49,11 @@ it("joue une grille jusqu'à la victoire et la retrouve dans le Palmarès", () =
     flush(); // laisse la glissade s'afficher
   }
   flush(); // repassage vert + anneau
-  expect(screen.getByText(T.perfect)).toBeTruthy(); // aucun REWIND utilisé
-  expect(screen.getByText(new RegExp(`${cells} cases en ${solution.moves.length} dashs`))).toBeTruthy();
+  expect(screen.getByText(T.perfect)).toBeTruthy(); // aucune annulation utilisé
   const all = allSolutions(grid);
   expect(screen.getByText(T.clearBody(cells, solution.moves.length, all.minMoves))).toBeTruthy();
   expect(screen.getByText(T.fraction(1, all.solutions.length, all.complete))).toBeTruthy();
+  expect(screen.getByText(T.solutionsExplained(1, all.solutions.length, all.complete))).toBeTruthy();
 
   const wins = list("normal");
   expect(wins).toHaveLength(1);
@@ -63,11 +64,11 @@ it("joue une grille jusqu'à la victoire et la retrouve dans le Palmarès", () =
   unmount();
 
   render(<Palmares initial="normal" onMenu={() => {}} onReplay={() => {}} />);
-  expect(screen.getByText(T.stage(42))).toBeTruthy();
+  expect(screen.getByText(T.level(42))).toBeTruthy();
   expect(screen.getByText(`${T.dashes(solution.moves.length)} · ${T.ofSolutions(1, all.solutions.length, all.complete)}`)).toBeTruthy();
 });
 
-it("permet de changer de départ avant le premier dash, sans perdre le PERFECT", () => {
+it("permet de changer de départ avant le premier dash, sans perdre le Perfect", () => {
   const seed = 42;
   const { grid, solution } = generate("normal", seed);
   const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} />);
@@ -89,7 +90,7 @@ it("permet de changer de départ avant le premier dash, sans perdre le PERFECT",
   expect(list("normal")[0]).toMatchObject({ seed, start: solution.start });
 });
 
-it("PERFECT! seulement du premier coup : après un RETRY, c'est CLEAR!", () => {
+it("Perfect seulement du premier coup : après un Recommencer, c'est Réussi", () => {
   const seed = 42;
   const { grid, solution } = generate("normal", seed);
   const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} />);
@@ -107,16 +108,16 @@ it("PERFECT! seulement du premier coup : après un RETRY, c'est CLEAR!", () => {
   expect(screen.getByText(T.clear)).toBeTruthy();
 });
 
-it("SOLVE rejoue les solutions et la classe comme non réussie", () => {
+it("Indice rejoue les solutions et la classe comme non réussie", () => {
   // Première graine à plusieurs solutions, pour parcourir ◀ ▶.
   const seed = Array.from({ length: 50 }, (_, i) => i + 1).find((n) => allSolutions(generate("normal", n).grid).solutions.length > 1)!;
-  const { grid, solution } = generate("normal", seed);
+  const { grid, solution, cells } = generate("normal", seed);
   const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} />);
   // Part d'une partie déjà entamée ailleurs que sur la solution.
   const other = grid.flatMap((row, r) => [...row].map((_, c) => [r, c] as const)).find(([r, c]) => isOpen(grid, r, c) && (r !== solution.start[0] || c !== solution.start[1]))!;
-  // SOLVE n'apparaît qu'après 3 essais : ici 3 RETRY en touchant le départ après un dash.
+  // Indice n'apparaît qu'après 3 essais : ici 3 Recommencer en touchant le départ après un dash.
   for (let i = 0; i < 3; i++) {
-    expect(screen.queryByRole("button", { name: new RegExp(T.solve) })).toBeNull();
+    expect(screen.queryByRole("button", { name: new RegExp(T.hint) })).toBeNull();
     clickCell(container, grid, other);
     fireEvent.click(screen.getAllByRole("button", { name: /^Dash / }).find((b) => b.querySelector("kbd:not([class*=keyDisabled])"))!);
     flush();
@@ -124,13 +125,13 @@ it("SOLVE rejoue les solutions et la classe comme non réussie", () => {
     expect(screen.getByText(T.placement)).toBeTruthy();
   }
   clickCell(container, grid, other);
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.solve) }));
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.hint) }));
   flush();
   flush();
-  expect(screen.getByText(T.solved)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: T.solved })).toBeTruthy();
   const all = allSolutions(grid);
   // La plus courte d'abord.
-  expect(screen.getByText(new RegExp(`en ${all.minMoves} dashs`))).toBeTruthy();
+  expect(screen.getByText(T.clearBody(cells, all.minMoves, all.minMoves))).toBeTruthy();
   expect(list("normal")).toHaveLength(0);
   expect(listMisses("normal")).toMatchObject([{ seed, outcome: "solve" }]);
 
@@ -140,7 +141,7 @@ it("SOLVE rejoue les solutions et la classe comme non réussie", () => {
   flush();
   flush();
   expect(screen.getByText(T.fraction(2, all.solutions.length, all.complete))).toBeTruthy();
-  expect(screen.getByText(new RegExp(`en ${all.solutions[1].moves.length} dashs`))).toBeTruthy();
+  expect(screen.getByText(T.clearBody(cells, all.solutions[1].moves.length, all.minMoves))).toBeTruthy();
   fireEvent.keyDown(window, { key: "ArrowLeft" });
   flush();
   flush();
@@ -148,7 +149,7 @@ it("SOLVE rejoue les solutions et la classe comme non réussie", () => {
   expect(listMisses("normal")).toHaveLength(1);
 });
 
-it("un stage abandonné apparaît dans l'historique", () => {
+it("un niveau abandonné apparaît dans l'historique", () => {
   const seed = 42;
   const { grid, solution, cells } = generate("normal", seed);
   const onMenu = vi.fn();
@@ -165,30 +166,73 @@ it("un stage abandonné apparaît dans l'historique", () => {
   expect(miss.left).toBeGreaterThan(0);
   expect(miss.left).toBeLessThan(cells);
   render(<Palmares initial="normal" onMenu={() => {}} onReplay={() => {}} />);
-  expect(screen.getByText(T.stage(seed))).toBeTruthy();
+  expect(screen.getByText(T.level(seed))).toBeTruthy();
   expect(screen.getByText(T.missAbandon(miss.left))).toBeTruthy();
 });
 
-it("se bloque, annule, et propose les bonnes actions", () => {
-  const seed = 7;
-  const { grid, solution } = generate("facile", seed);
-  const { container } = render(<Game difficulty="facile" seed={seed} onMenu={() => {}} onNewGrid={() => {}} />);
-  clickCell(container, grid, solution.start);
-  // Joue des coups au hasard jusqu'à être bloqué ou gagner.
-  const order = ["haut", "droite", "bas", "gauche"] as const;
-  for (let i = 0; i < 40 && !screen.queryByText(T.gameOver) && !screen.queryByText(T.perfect); i++) {
-    fireEvent.keyDown(window, { key: KEYS[order[i % 4]] });
+/** Joue des dashs (jamais le geste inverse) jusqu'au blocage ; renvoie les directions jouées. */
+function playUntilStuck(difficulty: Difficulty, seed: number) {
+  const { grid } = generate(difficulty, seed);
+  for (let r = 0; r < grid.length; r++)
+    for (let c = 0; c < grid[0].length; c++) {
+      let st = reduce(newGame(grid, difficulty, seed), { type: "placer", cell: [r, c], now: 0 });
+      while (st.phase === "jeu") st = reduce(st, { type: "glisser", dir: availableDirs(st)[0], now: 0 });
+      if (st.phase === "bloqué" && st.moveEnds.length > 1) return { grid, start: st.path[0], dirs: dirsOf(st), stuck: st };
+    }
+  throw new Error("aucun blocage trouvé");
+}
+
+it("bloqué : le geste inverse du dernier dash l'annule, et la partie reprend", () => {
+  const { grid, start, dirs, stuck } = playUntilStuck("facile", 7);
+  const { container } = render(<Game difficulty="facile" seed={7} onMenu={() => {}} onNewGrid={() => {}} />);
+  clickCell(container, grid, start);
+  for (const d of dirs) {
+    fireEvent.keyDown(window, { key: KEYS[d] });
     flush();
   }
-  if (screen.queryByText(T.gameOver)) {
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(T.rewind) }));
-    flush();
-    expect(screen.queryByText(T.gameOver)).toBeNull();
-    expect(screen.getByText(T.playing)).toBeTruthy();
-  }
+  expect(screen.getByText(T.stuck)).toBeTruthy();
+  const back = OPPOSITE[dirs.at(-1)!];
+  expect(screen.getByText(T.undoHint(ARROWS[back]))).toBeTruthy(); // le geste est expliqué
+  fireEvent.keyDown(window, { key: KEYS[back] });
+  flush();
+  expect(screen.queryByText(T.stuck)).toBeNull();
+  expect(screen.getByText(T.playing)).toBeTruthy();
+  expect(container.textContent).toContain(`${stuck.moveEnds.at(-2)} / ${stuck.cells}`);
 });
 
-it("le START se choisit entièrement au clavier", () => {
+it("bloqué : glisser du doigt dans l'autre sens annule aussi", () => {
+  const { grid, start, dirs, stuck } = playUntilStuck("facile", 7);
+  const { container } = render(<Game difficulty="facile" seed={7} onMenu={() => {}} onNewGrid={() => {}} />);
+  clickCell(container, grid, start);
+  for (const d of dirs) {
+    fireEvent.keyDown(window, { key: KEYS[d] });
+    flush();
+  }
+  const [dr, dc] = DIRS[OPPOSITE[dirs.at(-1)!]];
+  const board = container.querySelector("svg")!;
+  // jsdom ne connaît pas PointerEvent : un MouseEvent du même nom porte les coordonnées.
+  const pointer = (type: string, x: number, y: number) => fireEvent(board, new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+  pointer("pointerdown", 100, 100);
+  pointer("pointerup", 100 + dc * 60, 100 + dr * 60);
+  flush();
+  expect(screen.queryByText(T.stuck)).toBeNull();
+  expect(container.textContent).toContain(`${stuck.moveEnds.at(-2)} / ${stuck.cells}`);
+});
+
+it("une touche maintenue enfoncée n'annule pas un dash", () => {
+  const seed = 42;
+  const { grid, solution } = generate("normal", seed);
+  const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} />);
+  clickCell(container, grid, solution.start);
+  fireEvent.keyDown(window, { key: KEYS[solution.moves[0]] });
+  flush();
+  const before = container.textContent;
+  fireEvent.keyDown(window, { key: KEYS[OPPOSITE[solution.moves[0]]], repeat: true });
+  flush();
+  expect(container.textContent).toBe(before);
+});
+
+it("le départ se choisit entièrement au clavier", () => {
   const seed = 42;
   const { grid } = generate("normal", seed);
   const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} />);
@@ -196,7 +240,7 @@ it("le START se choisit entièrement au clavier", () => {
   fireEvent.keyDown(window, { key: "ArrowRight" });
   fireEvent.keyDown(window, { key: " " });
   expect(screen.getByText(T.playing)).toBeTruthy();
-  // L'anneau du START est posé sur la case visée.
+  // L'anneau du départ est posé sur la case visée.
   const g = boardGeometry(grid);
   const ring = [...container.querySelectorAll("circle")].at(-1)!;
   expect([Number(ring.getAttribute("cx")), Number(ring.getAttribute("cy"))]).toEqual([g.x(target[1]), g.y(target[0])]);
@@ -210,7 +254,7 @@ it("le menu change de difficulté au clavier et lance la partie", () => {
   expect(onPlay).toHaveBeenCalledWith("difficile");
 });
 
-it("la difficulté ne s'affiche que quand START est sélectionné", () => {
+it("la difficulté ne s'affiche que quand « Jouer » est sélectionné", () => {
   const onPalmares = vi.fn();
   render(<Menu initial="facile" onPlay={() => {}} onPalmares={onPalmares} />);
   expect(screen.getByRole("tablist")).toBeTruthy();
@@ -233,26 +277,26 @@ it("une touche pressée pendant une glissade est jouée ensuite", () => {
   expect(container.textContent).toContain(`${expected.path.length} / ${expected.cells}`);
 });
 
-it("se joue entièrement au doigt : pavé fléché, REWIND, RETRY et Menu cliquables", () => {
+it("se joue entièrement au doigt : pavé fléché, annulation, Recommencer et Menu cliquables", () => {
   const seed = 42;
   const { grid, solution } = generate("normal", seed);
   const onMenu = vi.fn();
   const { container } = render(<Game difficulty="normal" seed={seed} onMenu={onMenu} onNewGrid={() => {}} />);
   clickCell(container, grid, solution.start);
   const after1 = reduce(reduce(newGame(grid, "normal", seed), { type: "placer", cell: solution.start, now: 0 }), { type: "glisser", dir: solution.moves[0], now: 0 });
-  fireEvent.click(screen.getByRole("button", { name: `Dash ${solution.moves[0]}` }));
+  fireEvent.click(screen.getByRole("button", { name: T.dashTo(solution.moves[0]) }));
   flush();
   expect(container.textContent).toContain(`${after1.path.length} / ${after1.cells}`);
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.rewind) }));
+  fireEvent.click(screen.getByRole("button", { name: T.undoTo(OPPOSITE[solution.moves[0]]) }));
   flush();
   expect(container.textContent).toContain(`1 / ${after1.cells}`);
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.retry) }));
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.restart) }));
   expect(screen.getByText(T.placement)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: new RegExp(T.menu) }));
   expect(onMenu).toHaveBeenCalled();
 });
 
-it("toucher la case de départ après un dash fait un RETRY", () => {
+it("toucher la case de départ après un dash fait un Recommencer", () => {
   const seed = 42;
   const { grid, solution } = generate("normal", seed);
   const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} />);
@@ -264,7 +308,7 @@ it("toucher la case de départ après un dash fait un RETRY", () => {
   expect(screen.getByText(T.placement)).toBeTruthy();
 });
 
-it("mode revoir : pas de NEXT STAGE, rien d'ajouté à l'historique, retour à l'historique", () => {
+it("mode revoir : pas de « Niveau suivant », rien d'ajouté à l'historique, retour à l'historique", () => {
   const seed = 42;
   const { grid, solution } = generate("normal", seed);
   const onBack = vi.fn();
@@ -277,14 +321,14 @@ it("mode revoir : pas de NEXT STAGE, rien d'ajouté à l'historique, retour à l
   }
   flush();
   expect(screen.getByText(T.perfect)).toBeTruthy();
-  expect(screen.queryByRole("button", { name: new RegExp(T.nextStage) })).toBeNull();
+  expect(screen.queryByRole("button", { name: new RegExp(T.nextLevel) })).toBeNull();
   expect(list("normal")).toHaveLength(0);
-  fireEvent.keyDown(window, { key: " " }); // Espace = nouvel essai sur le même stage
+  fireEvent.keyDown(window, { key: " " }); // Espace = nouvel essai sur le même niveau
   expect(screen.getByText(T.placement)).toBeTruthy();
   clickCell(container, grid, solution.start);
   fireEvent.keyDown(window, { key: KEYS[solution.moves[0]] });
   flush();
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.backToHistory) }));
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.history) }));
   expect(onBack).toHaveBeenCalled();
   expect(listMisses("normal")).toHaveLength(0);
 });
@@ -318,16 +362,16 @@ it("mode revoir : compteur de solutions trouvées, NOUVELLE ! puis DÉJÀ TROUV�
   expect(list("normal")).toHaveLength(0); // le mode revoir n'ajoute pas de ligne à l'historique
 });
 
-it("mode revoir : SOLVE tout de suite, et rejouer une solution montrée ne compte pas", () => {
+it("mode revoir : Indice tout de suite, et rejouer une solution montrée ne compte pas", () => {
   const seed = 42;
   const { grid } = generate("normal", seed);
   const all = allSolutions(grid);
   const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.solve) })); // sans 3 essais
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.hint) })); // sans 3 essais
   flush();
   flush();
-  expect(screen.getByText(T.solved)).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.retry) })); // la main revient au joueur
+  expect(screen.getByRole("heading", { name: T.solved })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.restart) })); // la main revient au joueur
   const sol = all.solutions[0];
   clickCell(container, grid, sol.start);
   for (const d of sol.moves) {
@@ -335,7 +379,7 @@ it("mode revoir : SOLVE tout de suite, et rejouer une solution montrée ne compt
     flush();
   }
   flush();
-  expect(screen.getByText(T.clear)).toBeTruthy(); // pas PERFECT! après avoir vu la solution
-  expect(screen.getByText(T.seenWithSolve)).toBeTruthy();
+  expect(screen.getByText(T.clear)).toBeTruthy(); // pas Perfect après avoir vu la solution
+  expect(screen.getByText(T.seenWithHint)).toBeTruthy();
   expect(screen.getAllByText(T.fraction(0, all.solutions.length, all.complete)).length).toBeGreaterThan(0);
 });

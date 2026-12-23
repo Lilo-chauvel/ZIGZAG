@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent } from "react";
 import { centerCell, moveCursor } from "../../core/cursor";
-import { availableDirs, canPlace, dirsOf, newGame, reduce } from "../../core/game";
+import { availableDirs, canPlace, dirsOf, newGame, reduce, undoDir } from "../../core/game";
 import { DIFFICULTIES, allSolutions, generate } from "../../core/grid";
 import type { Cell, Difficulty, Dir } from "../../core/types";
 import { addFoundSolution, addMiss, addWin, foundSolutions } from "../../store/palmares";
 import { Board } from "../components/Board";
-import { ArrowPad, Button, Counter, Hint, Hud } from "../components/controls";
+import { ARROWS, ArrowPad, Button, Counter, Hint, Hud } from "../components/controls";
 import { ringOrigin, WinRing } from "../components/WinRing";
 import { useKeyboard } from "../hooks/useKeyboard";
 import { cssMs, useReducedMotion } from "../hooks/useReducedMotion";
@@ -15,15 +15,15 @@ import { useWinSequence } from "../hooks/useWinSequence";
 import { T } from "../texts";
 import s from "./screens.module.css";
 
-/** Nombre d'essais ratés avant de proposer SOLVE. */
-const SOLVE_AFTER = 3;
+/** Nombre d'essais ratés avant de proposer Indice. */
+const HINT_AFTER = 3;
 
 interface Props {
   difficulty: Difficulty;
   seed: number;
   /** Quitter : vers le menu, ou vers l'historique en mode revoir. */
   onMenu: () => void;
-  /** Absent = mode revoir (stage rouvert depuis l'historique) : pas de NEXT STAGE, rien d'ajouté à l'historique. */
+  /** Absent = mode revoir (niveau rouvert depuis l'historique) : pas de « Niveau suivant », rien d'ajouté à l'historique. */
   onNewGrid?: () => void;
 }
 
@@ -33,37 +33,37 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   // Toutes les solutions (quelques ms au pire) : « une solution sur X », minimum de dashs.
   const all = useMemo(() => allSolutions(gen.grid), [gen]);
   const [state, dispatch] = useReducer(reduce, undefined, () => newGame(gen.grid, difficulty, seed));
-  // Curseur de placement (clavier et souris) : la case où le START sera posé.
+  // Curseur de placement (clavier et souris) : la case où le départ sera posé.
   const [cursor, setCursor] = useState<Cell>(() => centerCell(gen.grid));
   const reduced = useReducedMotion();
   const touch = useTouch();
-  const { visible, sliding } = useSlide(state.path.length, reduced);
+  const { shown: shownPath, visible, sliding } = useSlide(state.path, state.rewinds, reduced);
   const won = state.phase === "gagné";
   const win = useWinSequence(won && !sliding, state.path.length, reduced);
   const svgRef = useRef<SVGSVGElement>(null);
   const dirs = dirsOf(state);
   const conf = DIFFICULTIES[difficulty];
-  // SOLVE : rejoue les solutions de allSolutions(), la plus courte d'abord ; ◀ ▶ passent à la voisine.
-  // `solving` = dashs restant à jouer ; une partie assistée n'entre pas au Palmarès (un seul Miss par stage).
+  // Indice : rejoue les solutions de allSolutions(), la plus courte d'abord ; ◀ ▶ passent à la voisine.
+  // `solving` = dashs restant à jouer ; une partie assistée n'entre pas au Palmarès (un seul Miss par niveau).
   const [solving, setSolving] = useState<Dir[] | null>(null);
   const [assisted, setAssisted] = useState(false);
   const [solIndex, setSolIndex] = useState(0);
   const solveRecorded = useRef(false);
-  // Solutions différentes déjà trouvées sur ce stage, et ce qu'était la dernière victoire.
+  // Solutions différentes déjà trouvées sur ce niveau, et ce qu'était la dernière victoire.
   const [found, setFound] = useState(() => foundSolutions(difficulty, seed).size);
   const [findStatus, setFindStatus] = useState<"new" | "already" | "seen" | null>(null);
-  // Mode revoir : solutions montrées par SOLVE pendant cette visite ; les rejouer ne compte pas.
+  // Mode revoir : solutions montrées par Indice pendant cette visite ; les rejouer ne compte pas.
   const shown = useRef(new Set<string>());
   const keyOf = (start: Cell, moves: Dir[]) => `${start}:${moves}`;
   const foundLabel = T.fraction(found, all.solutions.length, all.complete);
-  // Essais ratés sur ce stage (GAME OVER, ou RETRY après au moins un dash) : SOLVE n'est proposé qu'à partir de 3,
+  // Essais ratés sur ce niveau (blocage, ou Recommencer après au moins un dash) : Indice n'est proposé qu'à partir de 3,
   // sauf en mode revoir où il l'est tout de suite.
   const [attempts, setAttempts] = useState(0);
-  const canSolve = review || attempts >= SOLVE_AFTER;
+  const canSolve = review || attempts >= HINT_AFTER;
   useEffect(() => {
     if (state.phase === "bloqué") setAttempts((n) => n + 1);
   }, [state.phase]);
-  // PERFECT! seulement du premier coup : aucun essai raté avant, aucun REWIND pendant.
+  // Perfect seulement du premier coup : aucun essai raté avant, aucune annulation pendant.
   const perfect = attempts === 0 && state.rewinds === 0 && shown.current.size === 0;
 
   // Tant que la glissade s'affiche, on montre l'état « en jeu ».
@@ -99,11 +99,14 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   };
   // Une touche pressée pendant une glissade est jouée dès qu'elle se termine.
   const queued = useRef<Dir | null>(null);
-  const move = (dir: Dir) => {
+  const move = (dir: Dir, repeat = false) => {
     if (solving) return;
+    // Touche maintenue : elle déplace le curseur, mais ne doit pas annuler puis rejouer des dashs en rafale.
+    if (repeat && state.phase !== "placement") return;
     if (assisted && ended && (dir === "gauche" || dir === "droite")) return browse(dir === "gauche" ? -1 : 1);
     if (state.phase === "placement") return setCursor((c) => moveCursor(state.grid, c, dir));
-    if (state.phase !== "jeu") return;
+    // Bloqué, il reste un geste : l'inverse du dernier dash, qui l'annule.
+    if (state.phase !== "jeu" && state.phase !== "bloqué") return;
     if (sliding) queued.current = dir;
     else dispatch({ type: "glisser", dir, now: Date.now() });
   };
@@ -111,14 +114,14 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     if (sliding || !queued.current) return;
     const dir = queued.current;
     queued.current = null;
-    if (state.phase === "jeu") dispatch({ type: "glisser", dir, now: Date.now() });
-  }, [sliding, state.phase]);
-  const undo = () => !sliding && !solving && dispatch({ type: "annuler" });
+    dispatch({ type: "glisser", dir, now: Date.now() });
+  }, [sliding]);
+  const back = undoDir(state);
   const restart = () => {
     if (solving || (won && !ended)) return;
-    // Un GAME OVER est déjà compté : RETRY ensuite ne compte pas deux fois le même essai.
+    // Un blocage est déjà compté : Recommencer ensuite ne compte pas deux fois le même essai.
     if (state.moveEnds.length > 0 && state.phase === "jeu") setAttempts((n) => n + 1);
-    // Mode revoir : après SOLVE, RETRY rend la main au joueur (partie normale).
+    // Mode revoir : après Indice, Recommencer rend la main au joueur (partie normale).
     if (review) setAssisted(false);
     dispatch({ type: "recommencer" });
   };
@@ -133,7 +136,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     dispatch({ type: "placer", cell: sol.start, now: Date.now() });
     setSolving(sol.moves);
   };
-  /** Sur l'écran SOLVED : rejoue la solution précédente (-1) ou suivante (+1), en boucle. */
+  /** Sur l'écran de solution : rejoue la solution précédente (-1) ou suivante (+1), en boucle. */
   const browse = (delta: number) => {
     const n = all.solutions.length;
     if (n > 1) solveIt((solIndex + delta + n) % n);
@@ -155,7 +158,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   };
   // Départ posé mais aucun dash joué : on peut encore le déplacer en touchant une autre case.
   const canMoveStart = canPlace(state) && !solving && !sliding;
-  // Toucher la grille : déplacer le départ tant qu'aucun dash n'est joué, sinon toucher le départ = RETRY.
+  // Toucher la grille : déplacer le départ tant qu'aucun dash n'est joué, sinon toucher le départ = Recommencer.
   const touchCell = (cell: Cell) => {
     if (swiped.current) return;
     if (canMoveStart) return place(cell);
@@ -164,12 +167,11 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     if (cell[0] === r && cell[1] === c) restart();
   };
 
-  // Après une partie : stage suivant, ou en mode revoir un nouvel essai sur le même stage.
+  // Après une partie : niveau suivant, ou en mode revoir un nouvel essai sur le même niveau.
   const next = () => (onNewGrid ? leave(onNewGrid) : restart());
 
   useKeyboard({
     dir: move,
-    undo,
     restart,
     space: () => (state.phase === "placement" ? place(cursor) : (ended || state.phase === "bloqué") && next()),
     enter: () => (state.phase === "placement" ? place(cursor) : ended && next()),
@@ -203,10 +205,10 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   return (
     <main className={s.screen}>
       <div className={s.topBar}>
-        <Hint k="Échap" onClick={() => leave(onMenu)}>
-          {review ? T.backToHistory : T.menu}
+        <Hint k={T.keys.escape} onClick={() => leave(onMenu)}>
+          {review ? T.history : T.menu}
         </Hint>
-        <span className={s.seed}>{T.stage(seed)}</span>
+        <span className={s.seed}>{T.level(seed)}</span>
       </div>
       {review ? (
         <div className={s.hudRow}>
@@ -221,7 +223,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
         <Board
           ref={svgRef}
           grid={state.grid}
-          path={state.path.slice(0, visible)}
+          path={shownPath}
           greenUpTo={win.greenUpTo}
           phase={boardPhase}
           ghost={state.phase === "placement" ? cursor : null}
@@ -238,10 +240,10 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
             <p className={s.body}>{touch ? T.placementTouch : T.placement}</p>
             <div className={s.hints}>
               <Hint k="↑↓←→">{T.moveCursor}</Hint>
-              <Hint k="Espace">{T.start}</Hint>
+              <Hint k={T.keys.space}>{T.placeStart}</Hint>
               {canSolve && (
                 <Hint k="H" onClick={() => solveIt()}>
-                  {T.solve}
+                  {T.hint}
                 </Hint>
               )}
             </div>
@@ -250,21 +252,18 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
 
         {shownPhase === "jeu" && (
           <>
-            <p className={s.body}>{solving ? T.solving : touch ? T.playingTouch : T.playing}</p>
+            <p className={s.body}>{solving ? T.hintPlaying : touch ? T.playingTouch : T.playing}</p>
             {canMoveStart && state.phase === "jeu" && <p className={s.body}>{touch ? T.changeStartTouch : T.changeStart}</p>}
             <div className={s.controls}>
-              <ArrowPad available={sliding || solving ? [] : availableDirs(state)} last={dirs.at(-1) ?? null} onDir={solving ? undefined : move} />
+              <ArrowPad available={sliding || solving ? [] : availableDirs(state)} last={dirs.at(-1) ?? null} undo={sliding || solving ? null : back} onDir={solving ? undefined : move} />
               {!solving && (
                 <div className={s.stack}>
-                  <Hint k="⌫" onClick={undo}>
-                    {T.rewind}
-                  </Hint>
                   <Hint k="R" onClick={restart}>
-                    {T.retry}
+                    {T.restart}
                   </Hint>
                   {canSolve && (
                     <Hint k="H" onClick={() => solveIt()}>
-                      {T.solve}
+                      {T.hint}
                     </Hint>
                   )}
                 </div>
@@ -275,23 +274,22 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
 
         {shownPhase === "bloqué" && (
           <>
-            <h2 className={s.headline}>{T.gameOver}</h2>
-            <p className={s.body}>{T.gameOverBody(left)}</p>
+            <h2 className={s.headline}>{T.stuck}</h2>
+            <p className={s.body}>
+              {T.stuckBody(left)} <span>{back ? (touch ? T.undoHintTouch(back) : T.undoHint(ARROWS[back])) : touch ? T.changeStartTouch : T.changeStart}</span>
+            </p>
             <div className={s.actions}>
-              <Button shortcut="⌫" onClick={undo} autoFocus>
-                {T.rewind}
-              </Button>
-              <Button variant="secondary" shortcut="R" onClick={restart}>
-                {T.retry}
+              <Button shortcut="R" onClick={restart} autoFocus>
+                {T.restart}
               </Button>
               {canSolve && (
                 <Button variant="secondary" shortcut="H" onClick={() => solveIt()}>
-                  {T.solve}
+                  {T.hint}
                 </Button>
               )}
               {!review && (
-                <Button variant="secondary" shortcut="Espace" onClick={next}>
-                  {T.nextStage}
+                <Button variant="secondary" shortcut={T.keys.space} onClick={next}>
+                  {T.nextLevel}
                 </Button>
               )}
             </div>
@@ -305,9 +303,10 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
             {!assisted && (
               <div className={s.found}>
                 <Counter label={T.solutionsLabel} value={foundLabel} tone="success" />
+                <p className={s.foundText}>{T.solutionsExplained(found, all.solutions.length, all.complete)}</p>
                 {review && findStatus && (
                   <span className={[s.newFind, findStatus === "new" ? "" : s.alreadyFound].join(" ")}>
-                    {findStatus === "new" ? T.newFind : findStatus === "already" ? T.alreadyFound : T.seenWithSolve}
+                    {findStatus === "new" ? T.newFind : findStatus === "already" ? T.alreadyFound : T.seenWithHint}
                   </span>
                 )}
               </div>
@@ -326,15 +325,15 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
             <div className={s.actions}>
               {review ? (
                 <Button shortcut="R" onClick={restart} autoFocus>
-                  {T.retry}
+                  {T.restart}
                 </Button>
               ) : (
                 <>
-                  <Button shortcut="Espace" onClick={next} autoFocus>
-                    {T.nextStage}
+                  <Button shortcut={T.keys.space} onClick={next} autoFocus>
+                    {T.nextLevel}
                   </Button>
                   <Button variant="secondary" shortcut="R" onClick={restart}>
-                    {T.retry}
+                    {T.restart}
                   </Button>
                 </>
               )}

@@ -1,4 +1,4 @@
-import { availableDirs, dirsOf, newGame, reduce, type Action, type GameState } from "./game";
+import { availableDirs, dirsOf, newGame, reduce, undoDir, type Action, type GameState } from "./game";
 import type { Grid } from "./types";
 
 // Grille de la maquette Figma : 4×4, coin bas-droit troué. 15 cases.
@@ -104,7 +104,7 @@ describe("fin de partie", () => {
     expect(undone.path.at(-1)).toEqual([4, 4]);
   });
 
-  it("compte les Annuler (0 = PERFECT)", () => {
+  it("compte les Annuler (0 = Perfect)", () => {
     const s = play(
       newGame(G4, "facile", 1),
       { type: "placer", cell: [0, 0], ...at() },
@@ -119,7 +119,7 @@ describe("fin de partie", () => {
     const s = play(newGame(G4, "facile", 1), { type: "placer", cell: [0, 0], ...at() }, { type: "annuler" });
     expect(s.phase).toBe("placement");
     expect(s.path).toEqual([]);
-    expect(s.rewinds).toBe(0); // changer de départ ne coûte pas le PERFECT
+    expect(s.rewinds).toBe(0); // changer de départ ne coûte pas le Perfect
   });
 
   it("Recommencer garde la grille et vide le chemin", () => {
@@ -127,5 +127,29 @@ describe("fin de partie", () => {
     expect(s.grid).toEqual(G4);
     expect(s.seed).toBe(7);
     expect(s.phase).toBe("placement");
+  });
+});
+
+describe("geste inverse", () => {
+  const placed = play(newGame(G4, "facile", 1), { type: "placer", cell: [0, 0], ...at() });
+  const moved = play(placed, { type: "glisser", dir: "droite", ...at() });
+
+  it("annule le dernier dash et compte comme une annulation", () => {
+    expect(undoDir(moved)).toBe("gauche");
+    const s = play(moved, { type: "glisser", dir: "gauche", ...at() });
+    expect(s.path).toEqual([[0, 0]]);
+    expect(s.rewinds).toBe(1);
+  });
+  it("remonte les dashs un par un", () => {
+    const s = play(moved, { type: "glisser", dir: "bas", ...at() }, { type: "glisser", dir: "haut", ...at() }, { type: "glisser", dir: "gauche", ...at() });
+    expect(s.path).toEqual([[0, 0]]);
+    expect(s.moveEnds).toEqual([]);
+  });
+  it("n'annule rien tant qu'aucun dash n'est joué, ni une fois la grille réussie", () => {
+    expect(undoDir(placed)).toBeNull();
+    const line = play(newGame(["..."], "facile", 1), { type: "placer", cell: [0, 0], ...at() }, { type: "glisser", dir: "droite", ...at() });
+    expect(line.phase).toBe("gagné");
+    expect(undoDir(line)).toBeNull();
+    expect(play(line, { type: "glisser", dir: "gauche", ...at() })).toBe(line);
   });
 });

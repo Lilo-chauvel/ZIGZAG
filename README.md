@@ -1,6 +1,6 @@
 # ZIGZAP
 
-Puzzle arcade : choisis ton START, puis dash tout droit jusqu'au premier obstacle (bord, bloc ou ta propre trace). Remplis toute la grille pour un CLEAR, sans REWIND pour un PERFECT.
+Puzzle arcade : choisis ton départ, puis dash tout droit jusqu'au premier obstacle (bord, bloc ou ta propre trace). Remplis toute la grille pour réussir, du premier coup et sans annuler pour un Perfect.
 
 ## Lancer
 
@@ -15,15 +15,15 @@ npm run build    # site statique dans dist/
 
 | Touche | Action |
 |---|---|
-| Flèches, ZQSD, WASD (ou souris) | choisir le START, puis Espace / Entrée |
-| Clic ou toucher sur une autre case | déplacer le START, tant qu'aucun dash n'est joué |
+| Flèches, ZQSD, WASD (ou souris) | choisir le départ, puis Espace / Entrée |
+| Clic ou toucher sur une autre case | déplacer le départ, tant qu'aucun dash n'est joué |
 | Flèches, ZQSD, WASD (ou glisser du doigt) | dash |
-| ⌫ | REWIND (annule le dernier dash) |
-| R | RETRY (recommence le stage) |
-| Espace | NEXT STAGE (fin de partie) · START (menu) |
+| Direction inverse du dernier dash (ou glisser dans l'autre sens) | annuler ce dash |
+| R | Recommencer |
+| Espace | Niveau suivant (fin de partie) · Jouer (menu) |
 | Échap | menu |
-| ← → | sur l'écran SOLVED : solution précédente / suivante |
-| H | SOLVE en jeu (après 3 essais) · HISTORIQUE (depuis le menu) ; ↑↓ + Entrée pour rejouer un stage |
+| ← → | sur l'écran Solution : solution précédente / suivante |
+| H | Indice en jeu (après 3 essais) · Historique (depuis le menu) ; ↑↓ + Entrée pour rejouer un niveau |
 
 ## Organisation
 
@@ -40,4 +40,4 @@ npm run build    # site statique dans dist/
 1. Le générateur trace d'abord une solution par glissades aléatoires, et pose un trou juste après chaque arrêt. Les cases jamais traversées deviennent des trous.
 2. Un solveur indépendant (recherche exhaustive avec retour arrière) vérifie qu'une solution existe et compte les impasses, qui mesurent la difficulté.
 
-Une graine donne toujours la même grille, dans tous les navigateurs : c'est le numéro affiché (« STAGE #4821 ») qui permet de la rejouer depuis le Palmarès.
+Une graine donne toujours la même grille, dans tous les navigateurs : c'est le numéro affiché (« Niveau #4821 ») qui permet de la rejouer depuis le Palmarès.
