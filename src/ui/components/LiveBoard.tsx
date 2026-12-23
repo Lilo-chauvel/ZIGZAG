@@ -5,7 +5,7 @@ import type { useWinSequence } from "../hooks/useWinSequence";
 import { TileBoard, type TileBoardProps } from "./TileBoard";
 import { ringOrigin, WinRing } from "./WinRing";
 
-interface Props extends Pick<TileBoardProps, "goal" | "ghost" | "labels" | "onCellClick" | "onCellHover"> {
+interface Props extends Pick<TileBoardProps, "goal" | "ghost" | "onCellClick" | "onCellHover"> {
   game: GameState;
   slide: ReturnType<typeof useSlide>;
   win: ReturnType<typeof useWinSequence>;

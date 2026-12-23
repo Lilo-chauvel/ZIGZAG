@@ -35,7 +35,3 @@
 @media (prefers-reduced-motion: reduce) { .ghost { animation: none; } }
 /* Le personnage ne doit pas masquer la case qu'on touche. */
 .hero { pointer-events: none; }
-.label {
-  font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.8px; text-anchor: middle; pointer-events: none;
-  fill: #fff; stroke: #28552a; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; /* vert des buissons (tileArt.tsx) */
-}

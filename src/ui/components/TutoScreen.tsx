@@ -7,7 +7,7 @@ import type { TileBoardProps } from "./TileBoard";
 
 const TUTOS = [1, 2, 3];
 
-interface Props extends Pick<TileBoardProps, "goal" | "ghost" | "labels" | "onCellClick"> {
+interface Props extends Pick<TileBoardProps, "goal" | "ghost" | "onCellClick"> {
   run: TutoRun;
   /** À droite des points de progression. */
   count?: ReactNode;

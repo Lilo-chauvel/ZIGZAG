@@ -12,8 +12,8 @@ const TILE = { x: -50.5, y: -50.5, width: 101, height: 101 };
 /** La case réagit quand le personnage passe la limite entre deux cases, pas quand il part. */
 const REACT_AT = 0.4;
 
-/** Largeur d'un rebord. */
-const RIM = 7;
+/** Largeur d'un rebord. Deux cases voisines dessinent chacune le leur : le trait entre deux passages est double. */
+const RIM = 3.5;
 
 /**
  * Rebords d'une case du chemin fini : un sur chaque côté que le chemin ne traverse pas, et un petit carré dans l'angle
@@ -56,8 +56,6 @@ export interface TileBoardProps {
   goal?: Cell | null;
   /** Départ pas encore posé : le personnage attend sur cette case, dans un anneau qui pulse. */
   ghost?: Cell | null;
-  /** Mots écrits sur des cases, pour désigner leur voisine (tuto 2). */
-  labels?: readonly { cell: Cell; text: string }[];
   onCellClick?: (c: Cell) => void;
   onCellHover?: (c: Cell) => void;
   /** Miniature de l'Historique : pas de personnage ni de texture, le trajet est tracé avec un point sur le départ. */
@@ -68,7 +66,7 @@ export interface TileBoardProps {
 
 /** Plateau clair : des cases-chemins qui s'enfoncent sous le personnage et gardent sa couleur. */
 export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function TileBoard(
-  { grid, path, greenUpTo = 0, phase, facing = null, running = false, stepMs = 0, goal, ghost, labels = [], onCellClick, onCellHover, mini = false, label },
+  { grid, path, greenUpTo = 0, phase, facing = null, running = false, stepMs = 0, goal, ghost, onCellClick, onCellHover, mini = false, label },
   ref,
 ) {
   const { pitch, width, height, x, y } = boardGeometry(grid);
@@ -158,11 +156,6 @@ export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function Tile
           <Adventurer look={look} running={running} />
         </g>
       )}
-      {labels.map(({ cell: [r, c], text }) => (
-        <text key={text} className={s.label} x={x(c)} y={y(r) + pitch * 0.08}>
-          {text}
-        </text>
-      ))}
     </svg>
   );
 });

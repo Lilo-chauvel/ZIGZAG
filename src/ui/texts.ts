@@ -57,8 +57,6 @@ const fr = {
   tutoKey: (arrow: string) => `Appuie sur la flèche ${arrow}`,
   /** Tuto 2. */
   tutoFind: "Trouve le chemin !",
-  tutoStart: "DÉPART →",
-  tutoGoal: "ARRIVÉE ↓",
   tutoHelp: "Un coup de main ?",
   /** Au tuto 2, l'aide ne montre que le prochain dash : c'est un vrai indice, pas la solution. */
   tutoHint: "Indice",
@@ -148,8 +146,6 @@ const en: Texts = {
   tutoSwipe: (d) => `Swipe ${enDirs[d]}.`,
   tutoKey: (arrow) => `Press the ${arrow} key`,
   tutoFind: "Find the path!",
-  tutoStart: "START →",
-  tutoGoal: "FINISH ↓",
   tutoHelp: "Need a hand?",
   tutoHint: "Hint",
   tutoPlay: "Your turn!",
@@ -233,8 +229,6 @@ const es: Texts = {
   tutoSwipe: (d) => `Desliza hacia ${esDirs[d]}.`,
   tutoKey: (arrow) => `Pulsa la flecha ${arrow}`,
   tutoFind: "¡Encuentra el camino!",
-  tutoStart: "SALIDA →",
-  tutoGoal: "LLEGADA ↓",
   tutoHelp: "¿Te ayudo?",
   tutoHint: "Pista",
   tutoPlay: "¡Te toca jugar!",

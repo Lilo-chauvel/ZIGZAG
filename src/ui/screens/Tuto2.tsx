@@ -9,13 +9,7 @@ import { useTuto } from "../hooks/useTuto";
 import { T } from "../texts";
 import s from "./Tuto.module.css";
 
-/** Les mots sont écrits sur les buissons voisins, pour laisser le chemin libre. */
-const LABELS: { cell: Cell; text: string }[] = [
-  { cell: [1, 0], text: T.tutoStart },
-  { cell: [1, 2], text: T.tutoGoal },
-];
-
-/** Tuto 2 : départ et arrivée sont montrés, le joueur cherche le chemin seul. Indice après 3 essais ratés. */
+/** Tuto 2 : le départ est posé et un anneau montre l'arrivée, le joueur cherche le chemin seul. Indice après 3 essais ratés. */
 export function Tuto2({ onDone }: { onDone: () => void }) {
   const [state, dispatch] = useReducer(reduceTuto2, undefined, newTuto2);
   const { game } = state;
@@ -61,7 +55,6 @@ export function Tuto2({ onDone }: { onDone: () => void }) {
       }
       title={<h1 className={s.title}>{!started && state.attempts === 0 && T.tutoFind}</h1>}
       goal={won && !sliding ? null : TUTO2_GOAL}
-      labels={started || cue ? [] : LABELS}
       onCellClick={touchCell}
     >
       <section className={s.foot} aria-live="polite">
