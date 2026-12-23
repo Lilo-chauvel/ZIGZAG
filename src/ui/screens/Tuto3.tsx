@@ -1,9 +1,11 @@
-import { useReducer, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { centerCell, moveCursor } from "../../core/cursor";
 import { canPlace, undoDir } from "../../core/game";
 import { canHint, isPerfect } from "../../core/level";
+import { restoreLevel, saveLevel } from "../../core/save";
 import { newTuto3, reduceTuto3 } from "../../core/tuto";
 import type { Cell, Dir } from "../../core/types";
+import { saveCurrent } from "../../store/partie";
 import { ARROWS, Button } from "../components/controls";
 import { TutoScreen } from "../components/TutoScreen";
 import { useHintPlayback } from "../hooks/useHintPlayback";
@@ -15,8 +17,9 @@ import s from "./Tuto.module.css";
 const HINT_PAUSE = 350;
 
 /** Tuto 3 : le joueur est seul, comme dans un niveau. Il pose son départ ; les règles sont écrites sous la grille. */
-export function Tuto3({ onDone }: { onDone: () => void }) {
-  const [level, dispatch] = useReducer(reduceTuto3, undefined, newTuto3);
+export function Tuto3({ onDone, saved }: { onDone: () => void; saved?: unknown }) {
+  const [level, dispatch] = useReducer(reduceTuto3, undefined, () => restoreLevel(newTuto3(), saved));
+  useEffect(() => saveCurrent({ name: "tuto", step: 3 }, saveLevel(level)), [level]);
   const { game, solving, assisted } = level;
   // Case où le départ sera posé (clavier), comme dans les niveaux.
   const [cursor, setCursor] = useState<Cell>(() => centerCell(game.grid));

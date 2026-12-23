@@ -1,7 +1,9 @@
-import { useReducer } from "react";
+import { useEffect, useReducer } from "react";
 import { undoDir } from "../../core/game";
+import { restoreTuto2, saveTuto2 } from "../../core/save";
 import { canHintTuto2, newTuto2, reduceTuto2, TUTO2_GOAL } from "../../core/tuto";
 import type { Cell } from "../../core/types";
+import { saveCurrent } from "../../store/partie";
 import { ARROWS, Button } from "../components/controls";
 import { SwipeCue } from "../components/SwipeCue";
 import { TutoScreen } from "../components/TutoScreen";
@@ -10,8 +12,9 @@ import { T } from "../texts";
 import s from "./Tuto.module.css";
 
 /** Tuto 2 : le départ est posé et un anneau montre l'arrivée, le joueur cherche le chemin seul. Indice après 3 essais ratés. */
-export function Tuto2({ onDone }: { onDone: () => void }) {
-  const [state, dispatch] = useReducer(reduceTuto2, undefined, newTuto2);
+export function Tuto2({ onDone, saved }: { onDone: () => void; saved?: unknown }) {
+  const [state, dispatch] = useReducer(reduceTuto2, undefined, () => restoreTuto2(newTuto2(), saved));
+  useEffect(() => saveCurrent({ name: "tuto", step: 2 }, saveTuto2(state)), [state]);
   const { game } = state;
   const restart = () => {
     run.clearQueue();

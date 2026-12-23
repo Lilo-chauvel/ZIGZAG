@@ -4,7 +4,7 @@ import { read, write } from "./storage";
 const KEY = "snake-like/tuto/v1";
 
 export type TutoStep = 1 | 2 | 3;
-const STEPS: readonly TutoStep[] = [1, 2, 3];
+export const STEPS: readonly TutoStep[] = [1, 2, 3];
 const LAST: TutoStep = 3;
 
 /** Dernier tuto réussi. `true` vient de l'époque où il n'y avait que le tuto 1 : ce joueur a déjà vu le menu. */

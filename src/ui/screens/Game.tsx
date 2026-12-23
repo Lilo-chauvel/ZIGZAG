@@ -3,8 +3,10 @@ import { centerCell, moveCursor } from "../../core/cursor";
 import { availableDirs, canPlace, dirsOf, undoDir } from "../../core/game";
 import { DIFFICULTIES } from "../../core/grid";
 import { canHint, isPerfect, missOnLeave, newLevel, reduceLevel } from "../../core/level";
+import { restoreLevel, saveLevel } from "../../core/save";
 import type { Cell, Difficulty, Dir } from "../../core/types";
 import { addMiss, foundSolutions, hasWon, saveOutcome } from "../../store/palmares";
+import { saveCurrent } from "../../store/partie";
 import { ARROWS, ArrowPad, Button, Counter, Hint, Hud } from "../components/controls";
 import { LiveBoard } from "../components/LiveBoard";
 import { useHintPlayback } from "../hooks/useHintPlayback";
@@ -25,10 +27,14 @@ interface Props {
   onNewGrid: () => void;
   /** Mode revoir : niveau rouvert depuis l'historique. */
   review?: boolean;
+  /** Partie à reprendre, gardée par `saveCurrent()`. */
+  saved?: unknown;
 }
 
-export function Game({ difficulty, seed, onMenu, onNewGrid, review = false }: Props) {
-  const [level, dispatch] = useReducer(reduceLevel, undefined, () => newLevel(difficulty, seed, { review, alreadyWon: review && hasWon(difficulty, seed), found: foundSolutions(difficulty, seed) }));
+export function Game({ difficulty, seed, onMenu, onNewGrid, review = false, saved }: Props) {
+  const [level, dispatch] = useReducer(reduceLevel, undefined, () =>
+    restoreLevel(newLevel(difficulty, seed, { review, alreadyWon: review && hasWon(difficulty, seed), found: foundSolutions(difficulty, seed) }), saved),
+  );
   const { game: state, all, solving, assisted, solIndex, findStatus } = level;
   // Curseur de placement (clavier et souris) : la case où le départ sera posé.
   const [cursor, setCursor] = useState<Cell>(() => centerCell(state.grid));
@@ -55,6 +61,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid, review = false }: Pr
   useEffect(() => {
     if (level.outcome) saveOutcome(difficulty, seed, level.outcome);
   }, [level.outcome, difficulty, seed]);
+  useEffect(() => saveCurrent({ name: review ? "revoir" : "jeu", difficulty, seed }, saveLevel(level)), [level, review, difficulty, seed]);
 
   const leave = (then: () => void) => {
     const miss = missOnLeave(level, Date.now());
