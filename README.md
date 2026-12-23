@@ -36,6 +36,7 @@ Le jeu s'affiche en français, en anglais ou en espagnol selon la langue du tél
   - `grid.ts` : génération de grilles résolubles et solveur.
   - `game.ts` : état d'une partie (placement, jeu, gagné, bloqué).
 - `src/store/palmares.ts` : niveaux joués et solutions trouvées, dans `localStorage`.
+- `src/store/partie.ts` : la partie en cours, gardée à chaque geste et reprise au lancement.
 - `src/ui/` : écrans React (Menu, Jeu, Palmarès), plateau en SVG, animations.
 - `design/tokens.json` : couleurs, espacements et durées du design system ; `npm run tokens` génère `src/styles/tokens.css`.
 

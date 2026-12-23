@@ -15,3 +15,10 @@ export function write(key: string, value: unknown) {
     /* stockage indisponible : on ignore */
   }
 }
+export function remove(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* stockage indisponible : on ignore */
+  }
+}
