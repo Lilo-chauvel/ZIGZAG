@@ -103,16 +103,17 @@ describe("tuto 2", () => {
     return render(<App />);
   };
 
-  it("s'ouvre sur sa phrase, le départ et l'arrivée ; ils laissent la place dès le premier dash", () => {
+  it("s'ouvre sur sa phrase et l'anneau d'arrivée, sans mot sur la grille ; la phrase s'efface au premier dash", () => {
     const { container } = open();
-    for (const text of [T.tutoFind, T.tutoStart, T.tutoGoal]) expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(T.tutoFind)).toBeTruthy();
+    expect(container.querySelector("svg text")).toBeNull();
     expect(container.querySelector("[data-goal]")?.getAttribute("data-goal")).toBe("2,2");
     expect(cue()).toBeUndefined();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
     wait(6000);
     expect(cue()).toBeUndefined();
     dash("haut");
-    for (const text of [T.tutoFind, T.tutoStart, T.tutoGoal]) expect(screen.queryByText(text)).toBeNull();
+    expect(screen.queryByText(T.tutoFind)).toBeNull();
     expect(container.querySelector("[data-goal]")).not.toBeNull();
   });
 
