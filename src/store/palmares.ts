@@ -1,4 +1,5 @@
 import type { Cell, Difficulty, Dir } from "../core/types";
+import { read, write } from "./storage";
 
 export interface Win {
   difficulty: Difficulty;
@@ -26,24 +27,6 @@ export interface Miss {
 const KEY = "snake-like/palmares/v1";
 const MISS_KEY = "snake-like/echecs/v1";
 
-// Le stockage peut être indisponible (navigation privée, données bloquées) :
-// le jeu marche quand même, le Palmarès reste simplement vide.
-function read<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-function write(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* stockage indisponible : on ignore */
-  }
-}
-
 export function allWins(): Win[] {
   const v = read<unknown>(KEY, []);
   return Array.isArray(v) ? (v as Win[]) : [];
@@ -58,14 +41,17 @@ export function list(difficulty: Difficulty): Win[] {
 }
 
 /** Niveaux non réussis : listés dans l'historique, à part des victoires. */
-export function addMiss(miss: Miss) {
+export function allMisses(): Miss[] {
   const v = read<unknown>(MISS_KEY, []);
-  write(MISS_KEY, [miss, ...(Array.isArray(v) ? v : [])].slice(0, 500));
+  return Array.isArray(v) ? (v as Miss[]) : [];
+}
+
+export function addMiss(miss: Miss) {
+  write(MISS_KEY, [miss, ...allMisses()].slice(0, 500));
 }
 
 export function listMisses(difficulty: Difficulty): Miss[] {
-  const v = read<unknown>(MISS_KEY, []);
-  return Array.isArray(v) ? (v as Miss[]).filter((m) => m.difficulty === difficulty) : [];
+  return allMisses().filter((m) => m.difficulty === difficulty);
 }
 
 // Solutions différentes trouvées par le joueur, par niveau : « 3 / 12 solutions ».

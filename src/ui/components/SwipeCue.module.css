@@ -1,0 +1,20 @@
+.cue { display: block; width: 100%; height: auto; overflow: visible; }
+.rail, .stroke { stroke: var(--trace-adventurer); stroke-width: 16px; stroke-linecap: round; }
+.rail { stroke-opacity: 0.18; }
+.stroke { stroke-dasharray: 100 200; animation: draw 1700ms cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+/* Sans animation (prefers-reduced-motion), la main reste au bout du trait : le sens se lit encore. */
+.hand { transform: translate(var(--dx), var(--dy)); animation: drag 1700ms cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.hand path { fill: var(--cream-raised); stroke: var(--cream-ink); stroke-width: 16px; stroke-linejoin: round; paint-order: stroke; }
+
+@keyframes draw {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  10% { stroke-dashoffset: 100; opacity: 1; }
+  50%, 62% { stroke-dashoffset: 0; opacity: 1; }
+  85%, 100% { stroke-dashoffset: -100; opacity: 0; }
+}
+@keyframes drag {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { transform: translate(0, 0); opacity: 1; }
+  50%, 62% { transform: translate(var(--dx), var(--dy)); opacity: 1; }
+  78%, 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+}

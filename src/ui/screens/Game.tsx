@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { centerCell, moveCursor } from "../../core/cursor";
 import { availableDirs, canPlace, dirsOf, newGame, reduce, undoDir } from "../../core/game";
 import { DIFFICULTIES, allSolutions, generate } from "../../core/grid";
@@ -10,6 +10,7 @@ import { ringOrigin, WinRing } from "../components/WinRing";
 import { useKeyboard } from "../hooks/useKeyboard";
 import { cssMs, useReducedMotion } from "../hooks/useReducedMotion";
 import { useSlide } from "../hooks/useSlide";
+import { useSwipe } from "../hooks/useSwipe";
 import { useTouch } from "../hooks/useTouch";
 import { useWinSequence } from "../hooks/useWinSequence";
 import { T } from "../texts";
@@ -180,22 +181,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   });
 
   // Glisser du doigt sur le plateau (mobile).
-  // `swiped` évite qu'un glissement commencé et fini sur la même case compte aussi comme un tap.
-  const swipe = useRef<{ x: number; y: number } | null>(null);
-  const swiped = useRef(false);
-  const onDown = (e: PointerEvent) => {
-    swipe.current = { x: e.clientX, y: e.clientY };
-    swiped.current = false;
-  };
-  const onUp = (e: PointerEvent) => {
-    const from = swipe.current;
-    swipe.current = null;
-    if (!from) return;
-    const dx = e.clientX - from.x, dy = e.clientY - from.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-    swiped.current = true;
-    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "droite" : "gauche") : dy > 0 ? "bas" : "haut");
-  };
+  const { swiped, ...swipe } = useSwipe(move);
 
   const ring = win.stage === "anneau" && svgRef.current ? ringOrigin(state.grid, state.path, svgRef.current.getBoundingClientRect()) : null;
 
@@ -219,7 +205,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
         <Hud caption={`${T.difficulties[difficulty]} · ${conf.size} × ${conf.size}`} value={`${visible} / ${state.cells}`} tone={tone} />
       )}
 
-      <div className={s.boardWrap} onPointerDown={onDown} onPointerUp={onUp}>
+      <div className={s.boardWrap} {...swipe}>
         <Board
           ref={svgRef}
           grid={state.grid}

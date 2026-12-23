@@ -10,8 +10,12 @@ const UNDO_SPEED = 0.7;
  * toutes les `step-duration` pour montrer la glissade ; quand un dash est annulé
  * (`undos` augmente), on recule de la même façon, un peu plus vite. Tout autre
  * raccourcissement (Recommencer, Indice) est immédiat.
+ *
+ * `step` : durée d'une case, `--step-duration` par défaut.
+ * `ahead` : le chemin jusqu'à la case vers laquelle on avance (ou recule) pendant cette étape,
+ * pour un personnage qui court d'une case à l'autre ; égal à `shown` à l'arrêt. `stepMs` : durée de cette étape.
  */
-export function useSlide(path: Cell[], undos: number, reduced: boolean) {
+export function useSlide(path: Cell[], undos: number, reduced: boolean, step?: number) {
   const [visible, setVisible] = useState(path.length);
   const [last, setLast] = useState({ path, undos });
   // Chemin d'avant l'annulation, gardé le temps du retour en arrière.
@@ -23,10 +27,11 @@ export function useSlide(path: Cell[], undos: number, reduced: boolean) {
   }
 
   const length = path.length;
+  const stepMs = (step ?? cssMs("--step-duration", 55)) * (undone ? UNDO_SPEED : 1);
   useEffect(() => {
     if (undone) {
       if (visible <= length) return setUndone(null);
-      const t = setTimeout(() => setVisible((v) => v - 1), cssMs("--step-duration", 55) * UNDO_SPEED);
+      const t = setTimeout(() => setVisible((v) => v - 1), stepMs);
       return () => clearTimeout(t);
     }
     // Placement du départ (0 → 1) ou nouvelle partie : immédiat.
@@ -34,10 +39,11 @@ export function useSlide(path: Cell[], undos: number, reduced: boolean) {
       setVisible(length);
       return;
     }
-    const t = setTimeout(() => setVisible((v) => Math.min(v + 1, length)), cssMs("--step-duration", 55));
+    const t = setTimeout(() => setVisible((v) => Math.min(v + 1, length)), stepMs);
     return () => clearTimeout(t);
-  }, [length, visible, reduced, undone]);
+  }, [length, visible, reduced, undone, stepMs]);
 
   const shown = (undone ?? path).slice(0, visible);
-  return { shown, visible: shown.length, sliding: undone !== null || visible < length };
+  const next = undone ? Math.max(visible - 1, length) : visible + 1;
+  return { shown, visible: shown.length, sliding: undone !== null || visible < length, ahead: (undone ?? path).slice(0, next), stepMs };
 }

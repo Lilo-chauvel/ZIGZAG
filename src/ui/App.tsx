@@ -1,11 +1,14 @@
 import { useState } from "react";
 import type { Difficulty } from "../core/types";
 import { lastDifficulty } from "../store/palmares";
+import { isFirstLaunch } from "../store/tuto";
 import { Game } from "./screens/Game";
 import { Menu } from "./screens/Menu";
 import { Palmares } from "./screens/Palmares";
+import { Tuto1 } from "./screens/Tuto1";
 
 type Screen =
+  | { name: "tuto" }
   | { name: "menu" }
   | { name: "jeu"; difficulty: Difficulty; seed: number }
   /** Niveau rouvert depuis l'historique : on y revient en sortant. */
@@ -16,7 +19,7 @@ type Screen =
 const newSeed = () => 1 + Math.floor(Math.random() * 99_999);
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>({ name: "menu" });
+  const [screen, setScreen] = useState<Screen>(() => ({ name: isFirstLaunch() ? "tuto" : "menu" }));
   const [difficulty, setDifficulty] = useState<Difficulty>(() => lastDifficulty() ?? "normal");
 
   const play = (d: Difficulty, seed = newSeed()) => {
@@ -26,6 +29,9 @@ export function App() {
   const menu = () => setScreen({ name: "menu" });
 
   switch (screen.name) {
+    case "tuto":
+      // Le tuto 2 prendra la suite ici (LILO-41).
+      return <Tuto1 onDone={menu} />;
     case "menu":
       return <Menu initial={difficulty} onPlay={play} onPalmares={(d) => setScreen({ name: "palmares", difficulty: d })} />;
     case "palmares":
