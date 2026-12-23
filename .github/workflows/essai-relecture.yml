@@ -9,11 +9,13 @@ permissions:
 jobs:
   essai:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        modele: [nvidia/nemotron-3-ultra-550b-a55b, nvidia/nemotron-3.5-lightning-30b-a3b]
+        include:
+          - { nom: avec-reflexion-12-min, reflexion: 'oui', minutes: 12 }
+          - { nom: sans-reflexion-5-min, reflexion: 'non', minutes: 5 }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,4 +26,6 @@ jobs:
       - run: bash essai-relecture/lancer.sh
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          MODELE: ${{ matrix.modele }}
+          MODELE: nvidia/nemotron-3-ultra-550b-a55b
+          REFLEXION: "${{ matrix.reflexion }}"
+          MINUTES: ${{ matrix.minutes }}
