@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
-import { construireRevue, lireAvis, lireDiff, lireFlux, messageErreur } from "./relecture.mjs";
+import { createServer } from "node:http";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { construireRevue, demanderAvis, lireAvis, lireDiff, lireFlux, messageErreur } from "./relecture.mjs";
 
 const DIFF = `diff --git a/src/a.ts b/src/a.ts
 --- a/src/a.ts
@@ -78,5 +79,57 @@ Autre.`;
   it("explique quoi corriger quand Nvidia refuse", () => {
     expect(messageErreur(401, "m", "")).toContain("NVIDIA_API_KEY");
     expect(messageErreur(404, "m", "")).toContain("RELECTURE_MODELE");
+  });
+});
+
+describe("essais de la relecture", () => {
+  const BON = "VERDICT : VALIDE\nSYNTHESE : Bien.";
+  const evenement = (content) => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`;
+  const repond = (texte) => (res) => res.end(evenement(texte));
+  const muet = () => {};
+  const seFige = (res) => res.write(evenement("VERDICT"));
+  const refuse = (statut) => (res) => res.writeHead(statut).end("non");
+  let serveur;
+
+  /** Faux Nvidia : le n-ième appel reçoit le n-ième comportement, le dernier se répète. */
+  async function relire(...comportements) {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    let appels = 0;
+    serveur = createServer((req, res) => {
+      req.resume();
+      comportements[Math.min(appels++, comportements.length - 1)](res);
+    });
+    await new Promise((pret) => serveur.listen(0, "127.0.0.1", pret));
+    const url = `http://127.0.0.1:${serveur.address().port}`;
+    const resultat = await demanderAvis("cle", "m", "diff", { url, delai: 300, pause: 1 }).catch((e) => e);
+    return { resultat, appels };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    serveur.closeAllConnections();
+    serveur.close();
+  });
+
+  it("abandonne après 3 essais sans réponse, avec un message clair", async () => {
+    const { resultat, appels } = await relire(muet);
+    expect(appels).toBe(3);
+    expect(resultat.message).toMatch(/abandonnée après 3 essais.*n'a pas fini de répondre/);
+  });
+
+  it("réessaie après un silence puis une réponse figée en route", async () => {
+    expect((await relire(muet, seFige, repond(BON))).resultat.valide).toBe(true);
+  });
+
+  it("redemande une réponse hors format, sans dépasser 3 essais", async () => {
+    const { resultat, appels } = await relire(refuse(503), repond("Tout est bon."));
+    expect(appels).toBe(3);
+    expect(resultat.message).toContain("format");
+  });
+
+  it("n'insiste pas quand la clé est refusée", async () => {
+    const { resultat, appels } = await relire(refuse(401));
+    expect(appels).toBe(1);
+    expect(resultat.message).toContain("NVIDIA_API_KEY");
   });
 });
