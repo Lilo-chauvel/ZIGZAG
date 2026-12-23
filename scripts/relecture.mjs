@@ -6,6 +6,8 @@ import { pathToFileURL } from "node:url";
 
 const URL_NVIDIA = "https://integrate.api.nvidia.com/v1/chat/completions";
 const MODELE_PAR_DEFAUT = "nvidia/nemotron-3-ultra-550b-a55b";
+// Plus petit et plus rapide, mais moins fin : prend le relais dès que le modèle principal rate son essai.
+const SECOURS_PAR_DEFAUT = "nvidia/nemotron-3.5-lightning-30b-a3b";
 const TAILLE_MAX_DIFF = 300_000; // caractères
 // Au pire 3 × 5 min + 20 s + 40 s de pause = 16 min : garder timeout-minutes au-dessus dans relecture.yml.
 const ESSAIS = 3;
@@ -121,7 +123,7 @@ export function messageErreur(statut, modele, detail) {
     return `Clé Nvidia refusée (${statut}) : vérifie le secret NVIDIA_API_KEY et les droits de la clé sur build.nvidia.com. ${detail}`;
   }
   if (statut === 404 || statut === 410) {
-    return `Modèle « ${modele} » indisponible pour ce compte (${statut}) : mets un autre modèle dans la variable RELECTURE_MODELE. ${detail}`;
+    return `Modèle « ${modele} » indisponible pour ce compte (${statut}) : mets un autre modèle dans la variable RELECTURE_MODELE (ou RELECTURE_MODELE_SECOURS pour le modèle de secours). ${detail}`;
   }
   return `Erreur Nvidia ${statut} avec « ${modele} » : ${detail}`;
 }
@@ -152,14 +154,16 @@ async function interroger(cle, modele, contenu, { url, delai }) {
 
 /**
  * Demande l'avis en ESSAIS essais au plus. Absence de réponse, erreur passagère, coupure ou réponse hors format :
- * chacune compte pour un essai raté.
+ * chacune compte pour un essai raté. Le premier essai va au modèle principal, les suivants au modèle de secours.
+ * Renvoie l'avis et le modèle qui l'a écrit.
  */
-export async function demanderAvis(cle, modele, contenu, { url = URL_NVIDIA, delai = DELAI_ESSAI, pause = PAUSE } = {}) {
+export async function demanderAvis(cle, { principal, secours }, contenu, { url = URL_NVIDIA, delai = DELAI_ESSAI, pause = PAUSE } = {}) {
   for (let essai = 1; ; essai++) {
+    const modele = essai === 1 ? principal : secours;
     let reponse;
     try {
       reponse = await interroger(cle, modele, contenu, { url, delai });
-      return lireAvis(reponse);
+      return { avis: lireAvis(reponse), modele };
     } catch (e) {
       if (e instanceof ErreurDefinitive) throw e;
       if (reponse !== undefined) {
@@ -169,10 +173,10 @@ export async function demanderAvis(cle, modele, contenu, { url = URL_NVIDIA, del
         e.name === "TimeoutError"
           ? `« ${modele} » n'a pas fini de répondre en ${delai / 60_000} min.`
           : `${e.message}${e.cause?.message ? ` (${e.cause.message})` : ""}`;
-      console.log(`Essai ${essai}/${ESSAIS} raté : ${raison.replace(/\s+/g, " ")}`);
+      console.log(`Essai ${essai}/${ESSAIS} raté avec « ${modele} » : ${raison.replace(/\s+/g, " ")}`);
       if (essai === ESSAIS) {
         throw new Error(
-          `Relecture abandonnée après ${ESSAIS} essais. Dernier échec : ${raison} Relance-la plus tard ou change la variable RELECTURE_MODELE.`,
+          `Relecture abandonnée après ${ESSAIS} essais. Dernier échec : ${raison} Relance-la plus tard ou change les variables RELECTURE_MODELE et RELECTURE_MODELE_SECOURS.`,
         );
       }
       await new Promise((fin) => setTimeout(fin, essai * pause));
@@ -181,8 +185,11 @@ export async function demanderAvis(cle, modele, contenu, { url = URL_NVIDIA, del
 }
 
 async function main() {
-  const { NVIDIA_API_KEY, RELECTURE_MODELE, GITHUB_TOKEN, GITHUB_REPOSITORY, PR, BASE_SHA, HEAD_SHA } = process.env;
-  const modele = RELECTURE_MODELE?.trim() || MODELE_PAR_DEFAUT;
+  const { NVIDIA_API_KEY, RELECTURE_MODELE, RELECTURE_MODELE_SECOURS, GITHUB_TOKEN, GITHUB_REPOSITORY, PR, BASE_SHA, HEAD_SHA } = process.env;
+  const modeles = {
+    principal: RELECTURE_MODELE?.trim() || MODELE_PAR_DEFAUT,
+    secours: RELECTURE_MODELE_SECOURS?.trim() || SECOURS_PAR_DEFAUT,
+  };
 
   const diff = execFileSync(
     "git",
@@ -195,7 +202,7 @@ async function main() {
   const tronque = texte.length > TAILLE_MAX_DIFF;
   const contenu = `# CLAUDE.md\n\n${readFileSync("CLAUDE.md", "utf8")}\n\n# Diff de la pull request\n\n${texte.slice(0, TAILLE_MAX_DIFF)}`;
 
-  const avis = await demanderAvis(NVIDIA_API_KEY.trim(), modele, contenu);
+  const { avis, modele } = await demanderAvis(NVIDIA_API_KEY.trim(), modeles, contenu);
   const r = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls/${PR}/reviews`, {
     method: "POST",
     headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: "application/vnd.github+json" },

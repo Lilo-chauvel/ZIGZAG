@@ -6,6 +6,7 @@ name: Relecture
 #   Settings > Secrets and variables > Actions > New repository secret, nom NVIDIA_API_KEY.
 # Changer de modèle, sans toucher au code : même page, onglet Variables, créer
 #   RELECTURE_MODELE avec le nom affiché sur build.nvidia.com (ex. z-ai/glm-5.3-flash).
+#   RELECTURE_MODELE_SECOURS change de même le modèle plus rapide, utilisé si le premier essai échoue.
 # Tant que le secret manque, la relecture est simplement sautée (pas de croix rouge).
 
 on:
@@ -48,6 +49,7 @@ jobs:
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           RELECTURE_MODELE: ${{ vars.RELECTURE_MODELE }}
+          RELECTURE_MODELE_SECOURS: ${{ vars.RELECTURE_MODELE_SECOURS }}
           GITHUB_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
