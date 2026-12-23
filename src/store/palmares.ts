@@ -1,28 +1,6 @@
+import { solutionKey, type Miss, type Outcome, type Win } from "../core/level";
 import type { Cell, Difficulty, Dir } from "../core/types";
 import { read, write } from "./storage";
-
-export interface Win {
-  difficulty: Difficulty;
-  seed: number;
-  moves: number;
-  /** Horodatage de la victoire (ms). */
-  date: number;
-  /** Chemin du joueur, pour la miniature. */
-  start?: Cell;
-  dirs?: Dir[];
-}
-
-/** Niveau non réussi : abandonné en cours de partie, ou résolu par Indice. */
-export interface Miss {
-  difficulty: Difficulty;
-  seed: number;
-  outcome: "abandon" | "solve";
-  /** Cases restant à remplir au moment de l'abandon (0 si résolu). */
-  left: number;
-  date: number;
-  start?: Cell;
-  dirs?: Dir[];
-}
 
 const KEY = "snake-like/palmares/v1";
 const MISS_KEY = "snake-like/echecs/v1";
@@ -58,7 +36,6 @@ export function listMisses(difficulty: Difficulty): Miss[] {
 // Le mode revoir n'ajoute pas de victoire à l'historique, seulement ici.
 const FOUND_KEY = "snake-like/solutions/v1";
 const stageKey = (difficulty: Difficulty, seed: number) => `${difficulty}-${seed}`;
-const solutionKey = (start: Cell, dirs: Dir[]) => `${start[0]},${start[1]}:${dirs.join(",")}`;
 
 function readFound(): Record<string, string[]> {
   const v = read<unknown>(FOUND_KEY, {});
@@ -82,6 +59,13 @@ export function addFoundSolution(difficulty: Difficulty, seed: number, start: Ce
   const all = readFound();
   write(FOUND_KEY, { ...all, [stageKey(difficulty, seed)]: [...known, key] });
   return true;
+}
+
+/** Enregistre ce que le moteur a décidé à la fin d'une partie. */
+export function saveOutcome(difficulty: Difficulty, seed: number, { win, miss, solution }: Outcome) {
+  if (solution) addFoundSolution(difficulty, seed, solution.start, solution.moves);
+  if (win) addWin(win);
+  if (miss) addMiss(miss);
 }
 
 const PREF_KEY = "snake-like/difficulte/v1";

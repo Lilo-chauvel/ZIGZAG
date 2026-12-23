@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { DIFFICULTY_ORDER, allSolutions, generate, replay } from "../../core/grid";
+import type { Miss, Win } from "../../core/level";
 import type { Difficulty } from "../../core/types";
-import { foundSolutions, list, listMisses, type Miss, type Win } from "../../store/palmares";
+import { foundSolutions, list, listMisses } from "../../store/palmares";
 import { Board } from "../components/Board";
 import { Hint, Tabs } from "../components/controls";
 import { useKeyboard } from "../hooks/useKeyboard";

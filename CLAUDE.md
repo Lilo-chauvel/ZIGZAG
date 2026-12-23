@@ -55,6 +55,7 @@ Pas de linter configuré : `tsc` en mode strict (`noUnusedLocals`, `noUnusedPara
 - `slide.ts` : LA règle de glissade, définie une seule fois. Le solveur (`grid.ts`), le reducer (`game.ts`) et `replay()` l'utilisent tous : toute évolution de règle passe par là.
 - `grid.ts` : `generate(difficulté, graine)` construit une grille à partir d'une solution (`carve` : glissades aléatoires + trou posé après chaque arrêt), puis la revalide avec `solve()` (DFS avec retour arrière, compte les impasses = mesure de difficulté). Seuils par difficulté dans `DIFFICULTIES`. `solve()` renvoie `solvable: null` si le budget est dépassé : la grille est alors rejetée.
 - `game.ts` : reducer `reduce(state, action)` avec phases `placement → jeu → gagné | bloqué`. `moveEnds` stocke la longueur du chemin à la fin de chaque coup (Annuler) ; `dirsOf()` en déduit les directions jouées. Les horodatages (`now`) sont passés dans les actions pour garder le reducer pur.
+- `level.ts` : un niveau sur plusieurs essais, `reduceLevel(state, action)` au-dessus de `reduce`. Essais ratés, accès à Indice et son déroulé, Perfect, solutions trouvées. `outcome` et `missOnLeave()` disent quoi enregistrer, l'app l'enregistre (`saveOutcome()`).
 - `tuto.ts` : grille du tuto 1 et geste à montrer.
 
 **Graines reproductibles** : une graine = une grille, identique dans tous les moteurs JS (c'est le numéro affiché et rejoué depuis le Palmarès). Conséquences :
