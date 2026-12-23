@@ -3,8 +3,8 @@ import type { GameState } from "../../core/game";
 import type { Dir } from "../../core/types";
 import { markTutoDone, type TutoStep } from "../../store/tuto";
 import { useKeyboard, type KeyHandlers } from "./useKeyboard";
-import { cssMs, useReducedMotion } from "./useReducedMotion";
-import { useSlide } from "./useSlide";
+import { useReducedMotion } from "./useReducedMotion";
+import { stepOf, useSlide } from "./useSlide";
 import { useSwipe } from "./useSwipe";
 import { useTouch } from "./useTouch";
 import { useWinSequence } from "./useWinSequence";
@@ -25,7 +25,7 @@ interface Options {
 export function useTuto({ step, game, play, onDone, keys }: Options) {
   const reduced = useReducedMotion();
   const touch = useTouch();
-  const slide = useSlide(game.path, game.rewinds, reduced, cssMs("--board-run", 525) / game.grid.length);
+  const slide = useSlide(game.path, game.rewinds, reduced, stepOf(game.grid));
   const { sliding } = slide;
   const won = game.phase === "gagné";
   const win = useWinSequence(won && !sliding, game.path.length, reduced);
@@ -59,15 +59,6 @@ export function useTuto({ step, game, play, onDone, keys }: Options) {
     const t = setTimeout(() => done.current?.(), reduced ? REDUCED_PAUSE : 0);
     return () => clearTimeout(t);
   }, [win.stage, reduced]);
-
-  // La barre du navigateur prend la couleur de l'écran clair.
-  useEffect(() => {
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (!meta) return;
-    const before = meta.content;
-    meta.content = getComputedStyle(document.documentElement).getPropertyValue("--cream-0").trim() || before;
-    return () => void (meta.content = before);
-  }, []);
 
   /** Oublie le dash en attente (Recommencer, Indice). */
   const clearQueue = () => void (queued.current = null);

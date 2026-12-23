@@ -1,5 +1,5 @@
 /* La tête du personnage dépasse du plateau sur la rangée du haut. */
-.board { display: block; width: 100%; height: auto; aspect-ratio: 1; overflow: visible; }
+.board { display: block; width: 100%; height: auto; overflow: visible; }
 
 .free { --tile: var(--tile-free); --tile-wall: var(--tile-free-wall); }
 .trail { --tile: var(--tile-trail); --tile-wall: var(--tile-trail-wall); }
@@ -17,10 +17,17 @@
 .edge { fill: var(--tile-edge); }
 .bushGround { fill: var(--bush-ground); }
 .bushEdge { fill: var(--bush-edge); }
-.seams { fill: none; stroke: #000; stroke-opacity: 0.1; stroke-width: 1.3; }
+.seams { fill: none; stroke: #000; stroke-opacity: 0.1; stroke-width: 1.3; pointer-events: none; }
+.touchable { cursor: pointer; }
+
+/* Miniatures : le trajet, plus foncé que les cases. */
+.route { --route: var(--tile-trail-wall); }
+.routeWon { --route: var(--tile-success-wall); }
+.route polyline, .routeWon polyline { fill: none; stroke: var(--route); stroke-linejoin: round; stroke-linecap: round; }
+.route circle, .routeWon circle { fill: var(--route); }
 
 .goal { fill: none; stroke: var(--cream-success); }
-.ghost { fill: none; stroke: var(--tile-trail-wall); pointer-events: none; animation: pulse 900ms ease-in-out infinite alternate; }
+.ghost { fill: none; stroke: var(--trace-adventurer); pointer-events: none; animation: pulse 900ms ease-in-out infinite alternate; }
 @keyframes pulse { from { opacity: 1; } to { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .ghost { animation: none; } }
 /* Le personnage ne doit pas masquer la case qu'on touche. */

@@ -2,7 +2,7 @@
   position: fixed;
   z-index: 10;
   transform: translate(-50%, -50%);
-  border: 2px solid var(--success);
+  border: 2px solid var(--tile-success-wall);
   border-radius: 50%;
   pointer-events: none;
 }

@@ -3,7 +3,7 @@ import type { Phase } from "../../core/game";
 import { isOpen, type Cell, type Dir, type Grid } from "../../core/types";
 import { T } from "../texts";
 import { Adventurer, type Look } from "./Adventurer";
-import { BOARD_SIZE, boardGeometry } from "./Board";
+import { boardGeometry } from "./geometry";
 import { BERRIES, BUSH, GROUNDS } from "./tileArt";
 import s from "./TileBoard.module.css";
 
@@ -23,25 +23,30 @@ export interface TileBoardProps {
   greenUpTo?: number;
   phase: Phase;
   /** Direction du regard ; null = face au joueur. */
-  facing: Dir | null;
-  running: boolean;
+  facing?: Dir | null;
+  running?: boolean;
   /** Durée d'une case pendant la course (ms). */
-  stepMs: number;
+  stepMs?: number;
   /** Arrivée à montrer (tuto 2) : un anneau pointillé. */
   goal?: Cell | null;
-  /** Départ pas encore posé (tuto 3) : le personnage attend sur cette case, dans un anneau qui pulse. */
+  /** Départ pas encore posé : le personnage attend sur cette case, dans un anneau qui pulse. */
   ghost?: Cell | null;
   /** Mots écrits sur des cases, pour désigner leur voisine (tuto 2). */
   labels?: readonly { cell: Cell; text: string }[];
   onCellClick?: (c: Cell) => void;
+  onCellHover?: (c: Cell) => void;
+  /** Miniature de l'Historique : pas de personnage ni de texture, le trajet est tracé avec un point sur le départ. */
+  mini?: boolean;
+  /** Nom accessible, « Grille 5 × 5 » par défaut. */
+  label?: string;
 }
 
 /** Plateau clair : des cases-chemins qui s'enfoncent sous le personnage et gardent sa couleur. */
 export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function TileBoard(
-  { grid, path, greenUpTo = 0, phase, facing, running, stepMs, goal, ghost, labels = [], onCellClick },
+  { grid, path, greenUpTo = 0, phase, facing = null, running = false, stepMs = 0, goal, ghost, labels = [], onCellClick, onCellHover, mini = false, label },
   ref,
 ) {
-  const { pitch, x, y } = boardGeometry(grid);
+  const { pitch, width, height, x, y } = boardGeometry(grid);
   const rows = grid.length, cols = grid[0].length;
   const won = phase === "gagné", stuck = phase === "bloqué";
   const order = new Map(path.map(([r, c], i) => [`${r},${c}`, i]));
@@ -65,19 +70,26 @@ export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function Tile
         bushes.push(
           <g key={key} transform={v % 2 ? `${at} scale(-1 1)` : at}>
             {BUSH}
-            {v % 4 === 1 && BERRIES}
+            {v % 4 === 1 && !mini && BERRIES}
           </g>,
         );
         continue;
       }
       const i = order.get(key);
-      const pressed = head?.[0] === r && head[1] === c;
+      const pressed = !mini && head?.[0] === r && head?.[1] === c;
       tiles.push(
-        <g key={key} className={tone(i)} transform={at} onClick={onCellClick && (() => onCellClick([r, c]))}>
+        <g
+          key={key}
+          data-cell={key}
+          className={[tone(i), onCellClick ? s.touchable : ""].join(" ")}
+          transform={at}
+          onClick={onCellClick && (() => onCellClick([r, c]))}
+          onPointerEnter={onCellHover && (() => onCellHover([r, c]))}
+        >
           <rect className={s.wall} {...TILE} />
           <g className={[s.top, pressed ? s.pressed : ""].join(" ")}>
             <rect className={s.face} {...TILE} />
-            {GROUNDS[v % GROUNDS.length]}
+            {!mini && GROUNDS[v % GROUNDS.length]}
           </g>
         </g>,
       );
@@ -91,18 +103,24 @@ export const TileBoard = forwardRef<SVGSVGElement, TileBoardProps>(function Tile
   const timing = { "--tile-delay": `${running ? Math.round(stepMs * REACT_AT) : 0}ms` } as CSSProperties;
 
   return (
-    <svg ref={ref} className={s.board} style={timing} viewBox={`0 0 ${BOARD_SIZE} ${BOARD_SIZE}`} role="img" aria-label={T.board(cols, rows)}>
+    <svg ref={ref} className={s.board} style={timing} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label ?? T.board(cols, rows)}>
       {tiles}
       {edges}
       <g className={s.seams}>{seams}</g>
       {bushes}
+      {mini && path.length > 0 && (
+        <g className={won ? s.routeWon : s.route}>
+          <polyline points={path.map(([r, c]) => `${x(c)},${y(r)}`).join(" ")} strokeWidth={pitch * 0.16} />
+          <circle cx={x(path[0][1])} cy={y(path[0][0])} r={pitch * 0.24} />
+        </g>
+      )}
       {goal && (
         <circle className={s.goal} data-goal={goal.join()} cx={x(goal[1])} cy={y(goal[0])} r={pitch * 0.26} strokeWidth={pitch * 0.06} strokeDasharray={`${pitch * 0.103} ${pitch * 0.069}`} />
       )}
       {ghost && !path.length && (
         <circle className={s.ghost} data-ghost={ghost.join()} cx={x(ghost[1])} cy={y(ghost[0])} r={pitch * 0.44} strokeWidth={pitch * 0.06} />
       )}
-      {head && (
+      {head && !mini && (
         <g
           className={s.hero}
           style={{

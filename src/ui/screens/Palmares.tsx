@@ -3,8 +3,8 @@ import { DIFFICULTY_ORDER, allSolutions, generate, replay } from "../../core/gri
 import type { Miss, Win } from "../../core/level";
 import type { Difficulty } from "../../core/types";
 import { foundSolutions, list, listMisses } from "../../store/palmares";
-import { Board } from "../components/Board";
 import { Hint, Tabs } from "../components/controls";
+import { TileBoard } from "../components/TileBoard";
 import { useKeyboard } from "../hooks/useKeyboard";
 import { T } from "../texts";
 import s from "./screens.module.css";
@@ -39,7 +39,7 @@ function Row({ entry, onReplay }: { entry: Entry; onReplay: () => void }) {
   return (
     <button type="button" className={s.row} onClick={onReplay}>
       <span className={s.thumb}>
-        <Board grid={grid} path={path} phase={abandon ? "bloqué" : "gagné"} hideStartRing label={`${T.level(e.seed)} · ${meta}`} />
+        <TileBoard mini grid={grid} path={path} phase={abandon ? "bloqué" : "gagné"} label={`${T.level(e.seed)} · ${meta}`} />
       </span>
       <span className={s.rowText}>
         <span className={s.rowTitle}>{T.level(e.seed)}</span>
@@ -79,7 +79,7 @@ export function Palmares({ initial, onMenu, onReplay }: Props) {
   });
 
   return (
-    <main className={s.screen}>
+    <main className={[s.screen, s.fromTop].join(" ")}>
       <div className={s.header}>
         <h1 className={s.headline}>{T.history}</h1>
         <Hint k={T.keys.escape} onClick={onMenu}>
@@ -88,7 +88,6 @@ export function Palmares({ initial, onMenu, onReplay }: Props) {
       </div>
 
       <Tabs items={DIFFICULTY_ORDER.map((d) => ({ id: d, label: T.difficulties[d] }))} value={tab} onChange={setTab} />
-
 
       {entries.length === 0 ? (
         <p className={s.empty}>{T.empty(tab)}</p>
