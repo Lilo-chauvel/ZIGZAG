@@ -6,6 +6,7 @@ import { DIRS, OPPOSITE, isOpen, type Difficulty } from "../core/types";
 import { boardGeometry } from "./components/geometry";
 import { ARROWS } from "./components/controls";
 import { addMiss, addWin, list, listMisses } from "../store/palmares";
+import { TileBoard } from "./components/TileBoard";
 import { Game } from "./screens/Game";
 import { Palmares } from "./screens/Palmares";
 import { Menu } from "./screens/Menu";
@@ -317,10 +318,10 @@ it("mode revoir : l'échec devient une réussite dans l'historique, puis Niveau 
   };
   play();
   expect(screen.getByText(T.perfect)).toBeTruthy();
-  expect(container.querySelector("polyline")!.getAttribute("points")!.split(" ")).toHaveLength(cells); // le trajet reste visible
+  expect(container.querySelectorAll("[class*=rims]")).toHaveLength(cells); // le trajet reste visible
   expect(screen.getByRole("button", { name: new RegExp(T.nextLevel) }).className).toContain("primary");
   fireEvent.keyDown(window, { key: "r" });
-  expect(container.querySelector("polyline")).toBeNull();
+  expect(container.querySelector("[class*=rims]")).toBeNull();
   play(); // déjà réussi : rien de plus dans l'historique
   expect(list("normal")).toHaveLength(1);
   fireEvent.keyDown(window, { key: " " });
@@ -438,4 +439,14 @@ it("les miniatures de l'historique tracent le trajet depuis le départ, sans per
   expect(points).toHaveLength(cells);
   expect(points[0]).toBe(`${(c + 0.5) * pitch},${(r + 0.5) * pitch}`);
   expect(container.querySelector("[class*=hero]")).toBeNull();
+});
+
+it("les rebords bordent le chemin, et laissent ouvert entre deux cases qui se suivent", () => {
+  const { container, rerender } = render(<TileBoard grid={["..", ".."]} path={[[0, 0], [0, 1], [1, 1], [1, 0]]} phase="jeu" />);
+  const rims = () => [...container.querySelectorAll("[data-cell]")].map((g) => (g.querySelector("[class*=rims]")?.getAttribute("d")?.match(/M/g) ?? []).length);
+  expect(rims()).toEqual([0, 0, 0, 0]); // pas pendant la partie
+  rerender(<TileBoard grid={["..", ".."]} path={[[0, 0], [0, 1], [1, 1], [1, 0]]} phase="jeu" greenUpTo={1} />);
+  expect(rims()).toEqual([3, 3, 0, 0]); // avec le vert, case par case
+  rerender(<TileBoard grid={["..", ".."]} path={[[0, 0], [0, 1], [1, 1], [1, 0]]} phase="gagné" greenUpTo={3} />);
+  expect(rims()).toEqual([3, 3, 3, 3]); // bouts : 3 côtés ; virages : 2 côtés et l'angle
 });

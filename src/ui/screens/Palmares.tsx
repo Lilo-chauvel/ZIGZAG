@@ -38,7 +38,7 @@ function Row({ entry, onReplay }: { entry: Entry; onReplay: () => void }) {
   return (
     <button type="button" className={s.row} onClick={onReplay}>
       <span className={s.thumb}>
-        <TileBoard mini route grid={grid} path={path} phase={abandon ? "bloqué" : "gagné"} label={`${T.level(e.seed)} · ${meta}`} />
+        <TileBoard mini grid={grid} path={path} phase={abandon ? "bloqué" : "gagné"} label={`${T.level(e.seed)} · ${meta}`} />
       </span>
       <span className={s.rowText}>
         <span className={s.rowTitle}>{T.level(e.seed)}</span>

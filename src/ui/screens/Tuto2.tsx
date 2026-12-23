@@ -85,7 +85,7 @@ export function Tuto2({ onDone }: { onDone: () => void }) {
           <div className={s.actions}>
             {helped && (
               <Button variant={stuck ? "primary" : "secondary"} shortcut={touch ? undefined : "H"} onClick={hint}>
-                {T.hint}
+                {T.tutoHint}
               </Button>
             )}
             {started && (

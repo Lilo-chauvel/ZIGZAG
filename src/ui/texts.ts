@@ -60,6 +60,8 @@ const fr = {
   tutoStart: "DÉPART →",
   tutoGoal: "ARRIVÉE ↓",
   tutoHelp: "Un coup de main ?",
+  /** Au tuto 2, l'aide ne montre que le prochain dash : c'est un vrai indice, pas la solution. */
+  tutoHint: "Indice",
   /** Tuto 3 : les règles, écrites sous la grille. */
   tutoPlay: "À toi de jouer !",
   tutoRulePlace: "Touche une case pour poser ton départ.",
@@ -72,7 +74,7 @@ const fr = {
   tutoStep: (n: number, total: number) => `Tuto ${n} / ${total}`,
   restart: "Recommencer",
   nextLevel: "Niveau suivant",
-  hint: "Indice",
+  hint: "Solution",
   hintPlaying: "Regarde bien : voici une solution…",
   solutionLabel: "Solution",
   prevSolution: "Solution précédente",
@@ -93,7 +95,7 @@ const fr = {
       : `Tu as trouvé ${found} ${found < 2 ? "façon" : "façons"} de remplir cette grille, sur ${complete ? "" : "plus de "}${total}.`,
   newFind: "Nouvelle !",
   alreadyFound: "Déjà trouvée",
-  seenWithHint: "Vue avec l'indice",
+  seenWithHint: "Solution déjà vue",
 
   dashes: (n: number) => plural(n, "dash", "dashs"),
   fraction,
@@ -101,7 +103,7 @@ const fr = {
     total === 1 && complete ? "solution unique" : `${fraction(found, total, complete)} solutions`,
   replay: "Revoir le niveau",
   missAbandon: (left: number) => `Pas fini · reste ${plural(left, "case", "cases")}`,
-  missHint: "Vu avec l'indice",
+  missHint: "Solution vue",
   empty: (d: Difficulty) => `Aucun niveau ${frDifficulties[d]} joué pour l'instant. Termine un niveau pour le voir ici.`,
 };
 
@@ -149,6 +151,7 @@ const en: Texts = {
   tutoStart: "START →",
   tutoGoal: "FINISH ↓",
   tutoHelp: "Need a hand?",
+  tutoHint: "Hint",
   tutoPlay: "Your turn!",
   tutoRulePlace: "Tap a cell to place your start.",
   tutoRulePlaceKeys: (enter) => `Click a cell to place your start (or arrows, then ${enter}).`,
@@ -160,7 +163,7 @@ const en: Texts = {
   tutoStep: (n, total) => `Tutorial ${n} / ${total}`,
   restart: "Restart",
   nextLevel: "Next level",
-  hint: "Hint",
+  hint: "Solution",
   hintPlaying: "Watch closely: here is a solution…",
   solutionLabel: "Solution",
   prevSolution: "Previous solution",
@@ -180,14 +183,14 @@ const en: Texts = {
       : `You found ${found} of ${complete ? "" : "more than "}${total} ways to fill this grid.`,
   newFind: "New!",
   alreadyFound: "Already found",
-  seenWithHint: "Seen with the hint",
+  seenWithHint: "Solution already seen",
 
   dashes: (n) => plural(n, "dash", "dashes"),
   fraction,
   ofSolutions: (found, total, complete) => (total === 1 && complete ? "only solution" : `${fraction(found, total, complete)} solutions`),
   replay: "Review the level",
   missAbandon: (left) => `Not finished · ${plural(left, "cell", "cells")} left`,
-  missHint: "Seen with the hint",
+  missHint: "Solution seen",
   empty: (d) => `No ${enDifficulties[d]} level played yet. Finish a level to see it here.`,
 };
 
@@ -233,6 +236,7 @@ const es: Texts = {
   tutoStart: "SALIDA →",
   tutoGoal: "LLEGADA ↓",
   tutoHelp: "¿Te ayudo?",
+  tutoHint: "Pista",
   tutoPlay: "¡Te toca jugar!",
   tutoRulePlace: "Toca una casilla para poner tu salida.",
   tutoRulePlaceKeys: (enter) => `Haz clic en una casilla para poner tu salida (o flechas y luego ${enter}).`,
@@ -244,7 +248,7 @@ const es: Texts = {
   tutoStep: (n, total) => `Tutorial ${n} / ${total}`,
   restart: "Reiniciar",
   nextLevel: "Siguiente nivel",
-  hint: "Pista",
+  hint: "Solución",
   hintPlaying: "Fíjate bien: aquí tienes una solución…",
   solutionLabel: "Solución",
   prevSolution: "Solución anterior",
@@ -264,14 +268,14 @@ const es: Texts = {
       : `Has encontrado ${found} de ${complete ? "" : "más de "}${total} formas de llenar esta cuadrícula.`,
   newFind: "¡Nueva!",
   alreadyFound: "Ya encontrada",
-  seenWithHint: "Vista con la pista",
+  seenWithHint: "Solución ya vista",
 
   dashes: (n) => plural(n, "dash", "dashes"),
   fraction,
   ofSolutions: (found, total, complete) => (total === 1 && complete ? "solución única" : `${fraction(found, total, complete)} soluciones`),
   replay: "Repasar el nivel",
   missAbandon: (left) => `Sin terminar · ${left === 1 ? "queda" : "quedan"} ${plural(left, "casilla", "casillas")}`,
-  missHint: "Visto con la pista",
+  missHint: "Solución vista",
   empty: (d) => `Todavía no has jugado ningún nivel ${esDifficulties[d]}. Termina un nivel para verlo aquí.`,
 };
 
