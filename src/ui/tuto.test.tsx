@@ -161,6 +161,37 @@ describe("tuto 2", () => {
   });
 });
 
+/** Pendant la glissade d'un premier dash : un deuxième, mis en attente, puis Recommencer. */
+const restartWithQueue = (first: Dir, queued: Dir) => {
+  press(first);
+  press(queued);
+  fireEvent.keyDown(window, { key: "r" });
+  wait(1500);
+};
+
+it("tuto 2 : Recommencer oublie le dash en attente", () => {
+  markTutoDone(1);
+  render(<App />);
+  restartWithQueue("haut", "bas"); // depuis le départ, « bas » serait un vrai dash
+  expect(screen.getByText("1 / 13")).toBeTruthy();
+});
+
+it("tuto 2 : une touche maintenue enfoncée n'annule pas un dash", () => {
+  markTutoDone(1);
+  render(<App />);
+  press("haut");
+  wait(1000);
+  fireEvent.keyDown(window, { key: KEYS.bas, repeat: true });
+  wait(1000);
+  expect(screen.getByText("2 / 13")).toBeTruthy();
+});
+
+it("un joueur d'avant les tutos 2 et 3 ne les voit pas apparaître", () => {
+  localStorage.setItem("snake-like/tuto/v1", "true"); // ancien format : tuto 1 réussi
+  render(<App />);
+  expect(onMenu()).toBe(true);
+});
+
 describe("tuto 3", () => {
   const RULES = [T.tutoRulePlaceKeys(T.keys.enter), T.tutoRuleDashKeys, T.tutoRuleFill];
   const dash = (...dirs: Dir[]) => dirs.forEach((d) => (press(d), wait(1000)));
@@ -215,6 +246,34 @@ describe("tuto 3", () => {
     expect(count(5)).toBe(true);
     tap(0);
     expect(ghost()).toBe("0,0");
+  });
+
+  it("Recommencer oublie le dash en attente : il ne déplace pas la case visée", () => {
+    const { container } = open();
+    tap(0);
+    restartWithQueue("droite", "bas");
+    expect(container.querySelector("[data-ghost]")?.getAttribute("data-ghost")).toBe("0,0");
+  });
+
+  it("R ne coupe pas l'animation de victoire", () => {
+    open();
+    tap(0);
+    dash(...solution.slice(0, -1));
+    press(solution.at(-1)!);
+    fireEvent.keyDown(window, { key: "r" });
+    wait(3500);
+    expect(screen.getByText(T.perfect)).toBeTruthy();
+  });
+
+  it("toucher le départ recommence, où qu'il soit sur la grille", () => {
+    open();
+    tap(1); // ligne 0, colonne 1
+    dash("bas");
+    expect(count(3)).toBe(true);
+    tap(0); // une autre case ne fait rien
+    expect(count(3)).toBe(true);
+    tap(1);
+    expect(count(0)).toBe(true);
   });
 
   it("grille remplie : écran de victoire, puis le menu ; rien n'est ajouté à l'historique et les tutos ne reviennent pas", () => {
