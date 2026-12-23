@@ -5,13 +5,12 @@ import { DIFFICULTIES } from "../../core/grid";
 import { canHint, isPerfect, missOnLeave, newLevel, reduceLevel } from "../../core/level";
 import type { Cell, Difficulty, Dir } from "../../core/types";
 import { addMiss, foundSolutions, saveOutcome } from "../../store/palmares";
-import { Board } from "../components/Board";
 import { ARROWS, ArrowPad, Button, Counter, Hint, Hud } from "../components/controls";
-import { ringOrigin, WinRing } from "../components/WinRing";
+import { LiveBoard } from "../components/LiveBoard";
 import { useHintPlayback } from "../hooks/useHintPlayback";
 import { useKeyboard } from "../hooks/useKeyboard";
-import { cssMs, useReducedMotion } from "../hooks/useReducedMotion";
-import { useSlide } from "../hooks/useSlide";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { stepOf, useSlide } from "../hooks/useSlide";
 import { useSwipe } from "../hooks/useSwipe";
 import { useTouch } from "../hooks/useTouch";
 import { useWinSequence } from "../hooks/useWinSequence";
@@ -35,10 +34,11 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   const [cursor, setCursor] = useState<Cell>(() => centerCell(state.grid));
   const reduced = useReducedMotion();
   const touch = useTouch();
-  const { shown: shownPath, visible, sliding } = useSlide(state.path, state.rewinds, reduced);
+  const step = stepOf(state.grid);
+  const slide = useSlide(state.path, state.rewinds, reduced, step);
+  const { visible, sliding } = slide;
   const won = state.phase === "gagné";
   const win = useWinSequence(won && !sliding, state.path.length, reduced);
-  const svgRef = useRef<SVGSVGElement>(null);
   const dirs = dirsOf(state);
   const conf = DIFFICULTIES[difficulty];
   const found = level.found.length;
@@ -47,7 +47,6 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
 
   // Tant que la glissade s'affiche, on montre l'état « en jeu ».
   const shownPhase = sliding && state.phase !== "placement" ? "jeu" : state.phase;
-  const boardPhase = won && (win.stage === "anneau" || win.stage === "fin") ? "gagné" : shownPhase === "gagné" ? "jeu" : shownPhase;
   const ended = win.stage === "fin";
 
   // Le moteur dit quoi enregistrer (un nouvel objet à chaque partie finie).
@@ -90,7 +89,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     queued.current = null;
     dispatch({ type: "indice", delta, now: Date.now() });
   };
-  useHintPlayback(level, sliding, reduced ? 0 : cssMs("--step-duration", 55) * 3, () => dispatch({ type: "dashIndice", now: Date.now() }));
+  useHintPlayback(level, sliding, reduced ? 0 : step * 3, () => dispatch({ type: "dashIndice", now: Date.now() }));
   const place = (cell: Cell) => {
     if (solving) return;
     setCursor(cell);
@@ -122,8 +121,6 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   // Glisser du doigt sur le plateau (mobile).
   const { swiped, ...swipe } = useSwipe(move);
 
-  const ring = win.stage === "anneau" && svgRef.current ? ringOrigin(state.grid, state.path, svgRef.current.getBoundingClientRect()) : null;
-
   const left = state.cells - state.path.length;
   const tone = state.phase === "placement" ? "muted" : shownPhase === "bloqué" ? "danger" : ended ? "success" : "ink";
 
@@ -145,19 +142,15 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
       )}
 
       <div className={s.boardWrap} {...swipe}>
-        <Board
-          ref={svgRef}
-          grid={state.grid}
-          path={shownPath}
-          greenUpTo={win.greenUpTo}
-          phase={boardPhase}
+        <LiveBoard
+          game={state}
+          slide={slide}
+          win={win}
           ghost={state.phase === "placement" ? cursor : null}
-          hideStartRing={win.stage === "anneau" || ended}
-          onCellHover={state.phase === "placement" ? (c) => c && setCursor(c) : undefined}
+          onCellHover={state.phase === "placement" ? setCursor : undefined}
           onCellClick={won ? undefined : touchCell}
         />
       </div>
-      {ring && <WinRing {...ring} />}
 
       <section className={s.foot} aria-live="polite">
         {state.phase === "placement" && (

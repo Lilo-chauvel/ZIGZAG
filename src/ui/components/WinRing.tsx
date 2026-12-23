@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef } from "react";
 import type { Cell, Grid } from "../../core/types";
 import { cssMs } from "../hooks/useReducedMotion";
-import { BOARD_SIZE, boardGeometry } from "./Board";
+import { boardGeometry } from "./geometry";
 import s from "./WinRing.module.css";
 
 /** Point de départ de l'anneau, en coordonnées écran : la dernière case remplie. */
 export function ringOrigin(grid: Grid, path: readonly Cell[], rect: { left: number; top: number; width: number }) {
-  const k = rect.width / BOARD_SIZE, g = boardGeometry(grid), [r, c] = path[path.length - 1];
+  const g = boardGeometry(grid), k = rect.width / g.width, [r, c] = path[path.length - 1];
   return { x: rect.left + g.x(c) * k, y: rect.top + g.y(r) * k, from: g.pitch * 0.38 * k };
 }
 
