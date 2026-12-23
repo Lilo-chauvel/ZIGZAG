@@ -1,21 +1,24 @@
 import { useEffect, useState } from "react";
-import type { Cell } from "../../core/types";
+import type { Cell, Grid } from "../../core/types";
 import { cssMs } from "./useReducedMotion";
+
+/** Durée d'une case (ms) : traverser la grille prend `--board-run`, quelle que soit sa taille. */
+export const stepOf = (grid: Grid) => cssMs("--board-run", 525) / grid.length;
 
 /** L'annulation est la même glissade, à l'envers et un peu plus vite. */
 const UNDO_SPEED = 0.7;
 
 /**
  * Partie du chemin à afficher. Quand le chemin s'allonge, on avance d'une case
- * toutes les `step-duration` pour montrer la glissade ; quand un dash est annulé
+ * toutes les `step` ms pour montrer la glissade ; quand un dash est annulé
  * (`undos` augmente), on recule de la même façon, un peu plus vite. Tout autre
  * raccourcissement (Recommencer, Indice) est immédiat.
  *
- * `step` : durée d'une case, `--step-duration` par défaut.
+ * `step` : durée d'une case, voir `stepOf()`.
  * `ahead` : le chemin jusqu'à la case vers laquelle on avance (ou recule) pendant cette étape,
  * pour un personnage qui court d'une case à l'autre ; égal à `shown` à l'arrêt. `stepMs` : durée de cette étape.
  */
-export function useSlide(path: Cell[], undos: number, reduced: boolean, step?: number) {
+export function useSlide(path: Cell[], undos: number, reduced: boolean, step: number) {
   const [visible, setVisible] = useState(path.length);
   const [last, setLast] = useState({ path, undos });
   // Chemin d'avant l'annulation, gardé le temps du retour en arrière.
@@ -27,7 +30,7 @@ export function useSlide(path: Cell[], undos: number, reduced: boolean, step?: n
   }
 
   const length = path.length;
-  const stepMs = (step ?? cssMs("--step-duration", 55)) * (undone ? UNDO_SPEED : 1);
+  const stepMs = step * (undone ? UNDO_SPEED : 1);
   useEffect(() => {
     if (undone) {
       if (visible <= length) return setUndone(null);

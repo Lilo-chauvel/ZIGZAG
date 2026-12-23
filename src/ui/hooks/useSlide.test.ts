@@ -21,7 +21,7 @@ function watch(result: { current: ReturnType<typeof useSlide> }) {
 }
 
 const setup = (path: Cell[], reduced = false) =>
-  renderHook(({ path, undos }) => useSlide(path, undos, reduced), { initialProps: { path, undos: 0 } });
+  renderHook(({ path, undos }) => useSlide(path, undos, reduced, 55), { initialProps: { path, undos: 0 } });
 
 it("annuler recule case par case, un peu plus vite que le dash", () => {
   const { result, rerender } = setup(SHORT);

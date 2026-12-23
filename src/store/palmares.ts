@@ -18,6 +18,9 @@ export function list(difficulty: Difficulty): Win[] {
   return allWins().filter((w) => w.difficulty === difficulty);
 }
 
+/** Ce niveau est-il déjà réussi ? */
+export const hasWon = (difficulty: Difficulty, seed: number) => list(difficulty).some((w) => w.seed === seed);
+
 /** Niveaux non réussis : listés dans l'historique, à part des victoires. */
 export function allMisses(): Miss[] {
   const v = read<unknown>(MISS_KEY, []);
@@ -33,7 +36,7 @@ export function listMisses(difficulty: Difficulty): Miss[] {
 }
 
 // Solutions différentes trouvées par le joueur, par niveau : « 3 / 12 solutions ».
-// Le mode revoir n'ajoute pas de victoire à l'historique, seulement ici.
+// Rejouer un niveau déjà réussi (mode revoir) n'ajoute rien à l'historique, seulement ici.
 const FOUND_KEY = "snake-like/solutions/v1";
 const stageKey = (difficulty: Difficulty, seed: number) => `${difficulty}-${seed}`;
 

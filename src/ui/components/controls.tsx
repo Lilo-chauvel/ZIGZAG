@@ -7,7 +7,7 @@ export const ARROWS: Record<Dir, string> = { haut: "↑", bas: "↓", gauche: "�
 
 export function Key({ children, dir, active, disabled, undo }: { children?: ReactNode; dir?: Dir; active?: boolean; disabled?: boolean; undo?: boolean }) {
   return (
-    <kbd className={[s.key, active ? s.keyActive : "", disabled ? s.keyDisabled : "", undo ? s.keyUndo : ""].join(" ")}>
+    <kbd className={[s.key, active ? s.keyActive : "", disabled && !active ? s.keyDisabled : "", undo ? s.keyUndo : ""].join(" ")}>
       {dir ? ARROWS[dir] : children}
     </kbd>
   );

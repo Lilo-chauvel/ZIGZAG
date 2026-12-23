@@ -1,8 +1,9 @@
 import { useState, type FocusEvent } from "react";
 import { DIFFICULTY_ORDER } from "../../core/grid";
-import type { Difficulty } from "../../core/types";
+import type { Cell, Difficulty } from "../../core/types";
 import { saveDifficulty } from "../../store/palmares";
 import { Button, Hint, Tabs } from "../components/controls";
+import { TileBoard } from "../components/TileBoard";
 import { useKeyboard } from "../hooks/useKeyboard";
 import { T } from "../texts";
 import s from "./screens.module.css";
@@ -12,6 +13,10 @@ interface Props {
   onPlay: (d: Difficulty) => void;
   onPalmares: (d: Difficulty) => void;
 }
+
+/** Décor du titre : l'aventurier avance sur quatre cases. */
+const STRIP = ["...."];
+const STRIP_PATH: Cell[] = [[0, 0], [0, 1], [0, 2]];
 
 type Item = "start" | "scores";
 
@@ -51,6 +56,9 @@ export function Menu({ initial, onPlay, onPalmares }: Props) {
 
   return (
     <main className={s.screen}>
+      <div className={s.strip} aria-hidden="true">
+        <TileBoard grid={STRIP} path={STRIP_PATH} phase="jeu" />
+      </div>
       <div className={s.titleBlock}>
         <h1 className={s.title}>{T.game}</h1>
         <p className={s.tagline}>{T.tagline}</p>

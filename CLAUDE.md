@@ -19,15 +19,18 @@ Vocabulaire (décidé dans LILO-21) : tout est traduit, sauf « dash » et « Pe
 | `gagné` du premier coup (aucun essai raté avant, aucune annulation) | Perfect | Perfect | Perfect |
 | `recommencer` (aussi en touchant le départ) | Recommencer | Restart | Reiniciar |
 | nouvelle grille | Niveau suivant | Next level | Siguiente nivel |
-| résolution auto, écran « Solution » | Indice | Hint | Pista |
+| `indice` : résolution auto, bouton et écran | Solution | Solution | Solución |
+| tuto 2 seulement : montre le prochain dash | Indice | Hint | Pista |
 | facile · normal · difficile (onglets, au menu sous Jouer) | Facile · Normal · Difficile | Easy · Normal · Hard | Fácil · Normal · Difícil |
 | Palmarès (`store/palmares.ts`) | Historique | History | Historial |
 | niveau rouvert depuis le Palmarès | Revoir | Review | Repasar |
 
 - **Annuler** n'a pas de bouton : on joue la direction inverse du dernier dash (`undoDir()` dans `game.ts`), même une fois bloqué. Ce geste ne peut jamais être un dash, la trace est juste derrière la tête.
-- **Indice** rejoue les solutions de `allSolutions()`, la plus courte d'abord, ◀ ▶ pour les autres ; proposé après 3 essais (blocage, ou Recommencer après un dash) ; hors Palmarès.
-- **Revoir** (`Game` sans `onNewGrid`) : pas de « Niveau suivant », retour à l'Historique, rien d'ajouté au Palmarès ; Indice sans attendre 3 essais, les solutions montrées ne comptent pas comme trouvées.
-- **Historique** : par difficulté, sans temps ni stats ; les non réussies (`Miss`) y sont listées à part.
+- **Solution** (`indice` dans le code, « Indice » à l'écran jusqu'au 23 décembre 2026) rejoue les solutions de `allSolutions()`, la plus courte d'abord, ◀ ▶ (← →) pour les autres à tout moment, même pendant qu'une solution se joue ; proposé après 3 essais (blocage, ou Recommencer après un dash) ; hors Palmarès.
+- **Revoir** (`Game` avec `review`) : retour à l'Historique ; un niveau pas encore réussi y devient réussi (ou « Solution vue »), un niveau déjà réussi n'y change pas ; Solution sans attendre 3 essais, les solutions montrées ne comptent pas comme trouvées.
+- **Historique** : par difficulté, sans temps ni stats ; une ligne par niveau (`historyOf()` dans `level.ts`) : réussi l'emporte sur solution vue, qui l'emporte sur pas fini. Vide, il propose Jouer.
+- **Après une victoire**, partout : « Niveau suivant » (bouton principal) et « Recommencer », et le trajet reste lisible sur la grille : des rebords (`rims()` dans `TileBoard.tsx`) apparaissent avec le repassage en vert et bordent le chemin.
+- **Clavier** : Entrée pose le départ ; Espace ne sert qu'à passer au niveau suivant (et à Jouer), jamais à poser le départ.
 
 ## Workflow git
 
@@ -61,16 +64,17 @@ Pas de linter configuré : `tsc` en mode strict (`noUnusedLocals`, `noUnusedPara
 - `grid.ts` : `generate(difficulté, graine)` construit une grille à partir d'une solution (`carve` : glissades aléatoires + trou posé après chaque arrêt), puis la revalide avec `solve()` (DFS avec retour arrière, compte les impasses = mesure de difficulté). Seuils par difficulté dans `DIFFICULTIES`. `solve()` renvoie `solvable: null` si le budget est dépassé : la grille est alors rejetée.
 - `game.ts` : reducer `reduce(state, action)` avec phases `placement → jeu → gagné | bloqué`. `moveEnds` stocke la longueur du chemin à la fin de chaque coup (Annuler) ; `dirsOf()` en déduit les directions jouées. Les horodatages (`now`) sont passés dans les actions pour garder le reducer pur.
 - `level.ts` : un niveau sur plusieurs essais, `reduceLevel(state, action)` au-dessus de `reduce`. Essais ratés, accès à Indice et son déroulé, Perfect, solutions trouvées. `outcome` et `missOnLeave()` disent quoi enregistrer, l'app l'enregistre (`saveOutcome()`).
-- `tuto.ts` : grilles des tutos, geste à montrer au tuto 1, essais ratés et Indice du tuto 2 (`reduceTuto2` : Indice montre le prochain dash, sans le jouer). Un essai raté se définit une seule fois, `failsAttempt()` dans `level.ts`.
+- `tuto.ts` : grilles des tutos, geste à montrer au tuto 1, essais ratés et Indice du tuto 2 (`reduceTuto2` : Indice montre le prochain dash, sans le jouer). Le tuto 3 est un vrai niveau sur une grille fixe (`levelOf()` + `reduceTuto3`), jamais enregistré. Un essai raté se définit une seule fois, `failsAttempt()` dans `level.ts`.
 
 **Graines reproductibles** : une graine = une grille, identique dans tous les moteurs JS (c'est le numéro affiché et rejoué depuis le Palmarès). Conséquences :
 - tout aléatoire dans `core/` passe par `rng(seed)` ; jamais `Math.random`, jamais `rand()` dans un comparateur de `sort` (l'ordre dépendrait du moteur) ;
 - modifier l'algorithme de `carve`/`generate` change les grilles déjà enregistrées : le test « une graine donne toujours la même grille » dans `grid.test.ts` le signale volontairement.
 
 **UI (`src/ui/`)** : `App.tsx` gère l'écran courant par simple état (pas de routeur) ; `Game` est remonté via `key` à chaque nouvelle grille. Les animations sont des hooks à minuteries enchaînées depuis des effets React :
-- `useSlide` révèle le chemin case par case (`--step-duration`), et le retire de la même façon, un peu plus vite, quand un dash est annulé ; une touche pressée pendant une glissade est mise en file et jouée ensuite (dans `Game.tsx`).
+- `useSlide` révèle le chemin case par case (traverser la grille prend `--board-run`, voir `stepOf()`), et le retire de la même façon, un peu plus vite, quand un dash est annulé ; une touche pressée pendant une glissade est mise en file et jouée ensuite (dans `Game.tsx`).
+- `LiveBoard` : le plateau d'une partie, le même dans les tutos et les niveaux. Il fait courir le personnage (`Adventurer`) vers `ahead`, renvoyé par `useSlide`, sur `TileBoard` (cases qui s'enfoncent). `TileBoard` seul sert au décor du menu et, avec `mini`, aux miniatures de l'Historique (trajet tracé, point sur le départ).
 - `useWinSequence` : repassage en vert (`--retrace-step`) → anneau `WinRing` (Web Animations API, `--ring-expand` / `--ring-fade`) → écran de fin.
-- `Tuto1` puis `Tuto2` (premier lancement seulement, `store/tuto.ts` retient le dernier tuto réussi ; `?tuto=1` ou `?tuto=2` à la fin de l'adresse rouvre un tuto à volonté) : `useTuto` et `TutoScreen` portent ce qui leur est commun. Écran clair, `TileBoard` (cases qui s'enfoncent, personnage `Adventurer`) à la place de `Board`. Le personnage court vers `ahead`, renvoyé par `useSlide`. Ajouter un personnage = un fichier comme `Adventurer.tsx`, ses couleurs d'illustration restent dedans.
+- `Tuto1`, `Tuto2` puis `Tuto3` (premier lancement seulement, `store/tuto.ts` retient le dernier tuto réussi ; `?tuto=1`, `2` ou `3` à la fin de l'adresse rouvre un tuto à volonté) : `useTuto` et `TutoScreen` portent ce qui leur est commun. Ajouter un personnage = un fichier comme `Adventurer.tsx`, ses couleurs d'illustration restent dedans.
 - Les durées sont lues depuis les variables CSS via `cssMs()` ; `prefers-reduced-motion` court-circuite tout.
 
 Dans les tests d'interface, ces minuteries s'avancent pas à pas (`act(() => vi.advanceTimersByTime(40))` en boucle, voir `flush()` dans `game.flow.test.tsx`) : un seul gros `advanceTimersByTime` n'exécute qu'une étape.
@@ -79,4 +83,4 @@ Dans les tests d'interface, ces minuteries s'avancent pas à pas (`act(() => vi.
 
 ## Design system
 
-`design/tokens.json` est une copie du design system « Snake Like » (artifact claude.ai) et la source unique des couleurs, espacements et durées ; `src/styles/tokens.css` est généré (gitignoré). Styler via les variables CSS (`var(--trail)`, etc.), jamais de couleur en dur. Les maquettes de référence sont dans le fichier Figma `snake_like`, page « Maquettes ». Conventions visuelles : départ toujours vert (`--success`), chemin en jeu ambre (`--trail`), tête `--head`, tête bloquée `--danger` ; géométrie du plateau proportionnelle au pas (`boardGeometry()` dans `Board.tsx`).
+`design/tokens.json` est une copie du design system « ZIGZAP » (artifact claude.ai) et la source unique des couleurs, espacements et durées ; `src/styles/tokens.css` est généré (gitignoré). Styler via les variables CSS (`var(--tile-trail)`, etc.), jamais de couleur en dur. Conventions visuelles : écrans crème (`--cream-*`), un seul bouton orange par écran (`--action`) ; case libre sable (`--tile-free`), départ toujours vert (`--tile-success`), chemin en jeu bleu (`--tile-trail`), case bloquée rouge (`--tile-danger`) ; vert et rouge de texte : `--cream-success`, `--cream-danger` ; géométrie du plateau proportionnelle au pas (`boardGeometry()` dans `geometry.ts`).

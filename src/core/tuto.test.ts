@@ -1,6 +1,7 @@
 import { availableDirs, reduce, type GameState } from "./game";
 import { allSolutions } from "./grid";
-import { canHintTuto2, newTuto1, newTuto2, reduceTuto2, tuto1Cue, TUTO2_GOAL, type Tuto2State } from "./tuto";
+import { canHint } from "./level";
+import { canHintTuto2, newTuto1, newTuto2, newTuto3, reduceTuto2, reduceTuto3, tuto1Cue, TUTO2_GOAL, type Tuto2State } from "./tuto";
 import type { Dir } from "./types";
 
 it("tuto 1 : impossible de se bloquer, quel que soit le chemin", () => {
@@ -68,4 +69,25 @@ it("tuto 2 : Indice montre le dash suivant sur le bon chemin, et ramène au dép
   let s = back;
   while (s.game.phase !== "gagné") s = play(hint(s), hint(s).cue!);
   expect(s.cue).toBeNull();
+});
+
+it("tuto 3 : le départ est à poser, et la plupart des cases permettent de gagner", () => {
+  const { game, all } = newTuto3();
+  expect(game).toMatchObject({ phase: "placement", cells: 22 });
+  expect(all.complete).toBe(true);
+  expect(new Set(all.solutions.map((x) => x.start.join())).size).toBe(15);
+});
+
+it("tuto 3 : Indice joue une solution après 3 essais ratés, puis Recommencer rend la main", () => {
+  let s = newTuto3();
+  for (let i = 0; i < 3; i++) {
+    expect(canHint(s)).toBe(false);
+    s = reduceTuto3(s, { type: "placer", cell: [0, 0], now: 0 });
+    s = reduceTuto3(s, { type: "glisser", dir: "droite", now: 0 });
+    s = reduceTuto3(s, { type: "recommencer" });
+  }
+  s = reduceTuto3(s, { type: "indice", now: 0 });
+  while (s.solving) s = reduceTuto3(s, { type: "dashIndice", now: 0 });
+  expect(s).toMatchObject({ assisted: true, game: { phase: "gagné" } });
+  expect(reduceTuto3(s, { type: "recommencer" })).toMatchObject({ assisted: false, game: { phase: "placement" } });
 });

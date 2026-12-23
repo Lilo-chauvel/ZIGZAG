@@ -4,9 +4,9 @@ const LANGS = Object.keys(TEXTS) as Lang[];
 
 it("suit le vocabulaire décidé (LILO-21)", () => {
   const words = (l: Lang) => [TEXTS[l].play, TEXTS[l].restart, TEXTS[l].hint, TEXTS[l].clear, TEXTS[l].perfect, TEXTS[l].nextLevel];
-  expect(words("fr")).toEqual(["Jouer", "Recommencer", "Indice", "Réussi", "Perfect", "Niveau suivant"]);
-  expect(words("en")).toEqual(["Play", "Restart", "Hint", "Clear", "Perfect", "Next level"]);
-  expect(words("es")).toEqual(["Jugar", "Reiniciar", "Pista", "Superado", "Perfect", "Siguiente nivel"]);
+  expect(words("fr")).toEqual(["Jouer", "Recommencer", "Solution", "Réussi", "Perfect", "Niveau suivant"]);
+  expect(words("en")).toEqual(["Play", "Restart", "Solution", "Clear", "Perfect", "Next level"]);
+  expect(words("es")).toEqual(["Jugar", "Reiniciar", "Solución", "Superado", "Perfect", "Siguiente nivel"]);
 });
 
 it.each(LANGS)("%s : aucun texte vide", (l) => {

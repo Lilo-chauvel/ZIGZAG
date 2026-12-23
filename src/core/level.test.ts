@@ -1,5 +1,5 @@
 import { availableDirs } from "./game";
-import { HINT_AFTER, canHint, isPerfect, missOnLeave, newLevel, reduceLevel, solutionKey, type LevelAction, type LevelState } from "./level";
+import { HINT_AFTER, canHint, historyOf, isPerfect, missOnLeave, newLevel, reduceLevel, solutionKey, type LevelAction, type LevelState } from "./level";
 import type { Solution } from "./grid";
 import { OPPOSITE, isOpen, type Cell } from "./types";
 
@@ -109,6 +109,13 @@ describe("Indice", () => {
     expect(previous.outcome).toBe(first.outcome); // rien de nouveau à enregistrer
   });
 
+  it("passe à une autre solution sans attendre la fin de la première", () => {
+    const s = reduceLevel(reduceLevel(hinted(), { type: "dashIndice", now }), { type: "indice", delta: 1, now });
+    expect(s).toMatchObject({ solIndex: 1, solving: s.all.solutions[1].moves, outcome: null });
+    expect(s.game.path).toEqual([s.all.solutions[1].start]);
+    expect(finishHint(s).outcome?.miss?.outcome).toBe("solve");
+  });
+
   it("n'est plus proposé après une vraie réussite", () => {
     const s = win(failed(level()));
     expect(reduceLevel(s, { type: "indice", now })).toBe(s);
@@ -142,14 +149,28 @@ describe("ce qui est enregistré", () => {
     expect(win(level({ found: [solutionKey(start, moves)] })).findStatus).toBe("already");
   });
 
-  it("mode revoir : la solution trouvée, jamais de victoire ; rien si Indice l'a montrée", () => {
+  it("mode revoir : une première réussite entre dans l'historique, les suivantes non", () => {
     const s = win(level({ review: true }));
-    expect(s.outcome).toEqual({ solution: s.all.solutions[0] });
+    expect(s.outcome).toMatchObject({ solution: s.all.solutions[0], win: { seed, date: now } });
+    expect(win(reduceLevel(s, recommencer)).outcome).toEqual({});
+    expect(win(level({ review: true, alreadyWon: true })).outcome).toEqual({ solution: s.all.solutions[0] });
+  });
 
-    const seen = finishHint(reduceLevel(level({ review: true }), { type: "indice", now }));
-    expect(seen.outcome).toBeNull();
+  it("mode revoir : une solution montrée par Indice ne compte pas comme trouvée", () => {
+    const hint = (alreadyWon: boolean) => finishHint(reduceLevel(level({ review: true, alreadyWon }), { type: "indice", now }));
+    expect(hint(true).outcome).toBeNull();
+    const seen = hint(false);
+    expect(seen.outcome?.miss?.outcome).toBe("solve");
     const replayed = win(reduceLevel(seen, recommencer));
-    expect(replayed).toMatchObject({ assisted: false, findStatus: "seen", outcome: null, found: [] });
+    expect(replayed).toMatchObject({ assisted: false, findStatus: "seen", found: [] });
+    expect(replayed.outcome).toBe(seen.outcome); // rien de nouveau à enregistrer
+  });
+
+  it("l'historique a une ligne par niveau : réussi, sinon vu avec Indice, sinon pas fini", () => {
+    const w = (seed: number, date: number) => ({ difficulty: "facile" as const, seed, moves: 5, date });
+    const m = (seed: number, date: number, outcome: "abandon" | "solve") => ({ difficulty: "facile" as const, seed, outcome, left: 0, date });
+    const rows = historyOf([w(1, 10), w(1, 20)], [m(1, 90, "abandon"), m(2, 30, "solve"), m(2, 80, "abandon"), m(3, 40, "abandon")]);
+    expect(rows).toEqual([{ kind: "miss", miss: m(3, 40, "abandon") }, { kind: "miss", miss: m(2, 30, "solve") }, { kind: "win", win: w(1, 20) }]);
   });
 
   it("quitter en cours de partie : abandon, ou résolu si Indice jouait", () => {
