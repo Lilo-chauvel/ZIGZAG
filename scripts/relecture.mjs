@@ -7,7 +7,10 @@ import { pathToFileURL } from "node:url";
 const URL_NVIDIA = "https://integrate.api.nvidia.com/v1/chat/completions";
 const MODELE_PAR_DEFAUT = "nvidia/nemotron-3-ultra-550b-a55b";
 const TAILLE_MAX_DIFF = 300_000; // caractères
+// Au pire 3 × 5 min + 20 s + 40 s de pause = 16 min : garder timeout-minutes au-dessus dans relecture.yml.
 const ESSAIS = 3;
+const DELAI_ESSAI = 5 * 60_000;
+const PAUSE = 20_000;
 
 const CONSIGNES = `Tu es un développeur extérieur au projet : tu n'as pas suivi le travail.
 Relis uniquement les changements de cette pull request, en t'appuyant sur CLAUDE.md pour les conventions.
@@ -123,39 +126,56 @@ export function messageErreur(statut, modele, detail) {
   return `Erreur Nvidia ${statut} avec « ${modele} » : ${detail}`;
 }
 
-async function interroger(cle, modele, contenu) {
-  for (let essai = 1; ; essai++) {
-    const r = await fetch(URL_NVIDIA, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${cle}`, "Content-Type": "application/json", Accept: "text/event-stream" },
-      body: JSON.stringify({
-        model: modele,
-        messages: [
-          { role: "system", content: CONSIGNES },
-          { role: "user", content: contenu },
-        ],
-        temperature: 0.2,
-        max_tokens: 32768,
-        stream: true,
-      }),
-    });
-    if (r.status === 200) return lireFlux(r.body);
-    const detail = (await r.text()).slice(0, 500);
-    const passager = r.status === 429 || r.status >= 500;
-    if (!passager || essai === ESSAIS) throw new Error(messageErreur(r.status, modele, detail));
-    await new Promise((fin) => setTimeout(fin, essai * 20_000));
-  }
+/** Erreur qu'un nouvel essai ne corrigerait pas (clé refusée, modèle absent). */
+class ErreurDefinitive extends Error {}
+
+async function interroger(cle, modele, contenu, { url, delai }) {
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${cle}`, "Content-Type": "application/json", Accept: "text/event-stream" },
+    body: JSON.stringify({
+      model: modele,
+      messages: [
+        { role: "system", content: CONSIGNES },
+        { role: "user", content: contenu },
+      ],
+      temperature: 0.2,
+      max_tokens: 32768,
+      stream: true,
+    }),
+    signal: AbortSignal.timeout(delai), // couvre aussi la lecture du flux, pas seulement le début de la réponse
+  });
+  if (r.status === 200) return lireFlux(r.body);
+  const message = messageErreur(r.status, modele, (await r.text()).slice(0, 500));
+  throw r.status === 429 || r.status >= 500 ? new Error(message) : new ErreurDefinitive(message);
 }
 
-/** Une réponse hors format est redemandée une fois ; elle est affichée dans le journal pour comprendre. */
-async function demanderAvis(cle, modele, contenu) {
+/**
+ * Demande l'avis en ESSAIS essais au plus. Absence de réponse, erreur passagère, coupure ou réponse hors format :
+ * chacune compte pour un essai raté.
+ */
+export async function demanderAvis(cle, modele, contenu, { url = URL_NVIDIA, delai = DELAI_ESSAI, pause = PAUSE } = {}) {
   for (let essai = 1; ; essai++) {
-    const reponse = await interroger(cle, modele, contenu);
+    let reponse;
     try {
+      reponse = await interroger(cle, modele, contenu, { url, delai });
       return lireAvis(reponse);
     } catch (e) {
-      console.log(`Réponse reçue (${reponse.length} caractères) :\n${reponse.replace(/^::/gm, " ::")}`);
-      if (essai === 2) throw new Error(`${e.message} Relance la relecture ou change la variable RELECTURE_MODELE.`);
+      if (e instanceof ErreurDefinitive) throw e;
+      if (reponse !== undefined) {
+        console.log(`Réponse reçue (${reponse.length} caractères) :\n${reponse.replace(/^::/gm, " ::")}`);
+      }
+      const raison =
+        e.name === "TimeoutError"
+          ? `« ${modele} » n'a pas fini de répondre en ${delai / 60_000} min.`
+          : `${e.message}${e.cause?.message ? ` (${e.cause.message})` : ""}`;
+      console.log(`Essai ${essai}/${ESSAIS} raté : ${raison.replace(/\s+/g, " ")}`);
+      if (essai === ESSAIS) {
+        throw new Error(
+          `Relecture abandonnée après ${ESSAIS} essais. Dernier échec : ${raison} Relance-la plus tard ou change la variable RELECTURE_MODELE.`,
+        );
+      }
+      await new Promise((fin) => setTimeout(fin, essai * pause));
     }
   }
 }

@@ -19,7 +19,7 @@ concurrency:
 jobs:
   relecture:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 20 # le script s'arrête seul avant : 3 essais de 5 min au plus, soit 16 min avec les pauses
     permissions:
       contents: read
       pull-requests: write
