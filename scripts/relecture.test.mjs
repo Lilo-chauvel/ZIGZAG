@@ -24,14 +24,32 @@ describe("relecture", () => {
     expect(texte).toContain("12 +encore");
   });
 
-  it("lit l'avis même entouré de texte", () => {
-    const avis = lireAvis('Voici :\n```json\n{"valide": true, "synthese": "Bien."}\n```');
-    expect(avis).toEqual({ valide: true, synthese: "Bien.", remarques: [] });
+  it("lit un avis avec du code, même précédé de texte", () => {
+    const reponse = `Je dois finir par
+VERDICT : VALIDE ou A CORRIGER selon le cas.
+
+**VERDICT :** À CORRIGER
+**SYNTHÈSE :** Un "souci".
+
+REMARQUE src/a.ts:12
+La regex \\d+ et {x} cassent.
+Deuxième ligne.
+
+**REMARQUE** \`src/b.ts:3\`
+Autre.`;
+    expect(lireAvis(reponse)).toEqual({
+      valide: false,
+      synthese: 'Un "souci".',
+      remarques: [
+        { fichier: "src/a.ts", ligne: 12, texte: "La regex \\d+ et {x} cassent.\nDeuxième ligne." },
+        { fichier: "src/b.ts", ligne: 3, texte: "Autre." },
+      ],
+    });
   });
 
-  it("refuse une réponse hors format", () => {
+  it("lit un avis sans remarque et refuse une réponse sans verdict", () => {
+    expect(lireAvis("VERDICT : VALIDÉ\nSYNTHESE : Bien.")).toEqual({ valide: true, synthese: "Bien.", remarques: [] });
     expect(() => lireAvis("Tout est bon.")).toThrow("format");
-    expect(() => lireAvis('{"synthese": "sans verdict"}')).toThrow("format");
   });
 
   it("ne commente que les lignes ajoutées, le reste va dans la synthèse", () => {
