@@ -4,7 +4,7 @@ import { availableDirs, canPlace, dirsOf, undoDir } from "../../core/game";
 import { DIFFICULTIES } from "../../core/grid";
 import { canHint, isPerfect, missOnLeave, newLevel, reduceLevel } from "../../core/level";
 import type { Cell, Difficulty, Dir } from "../../core/types";
-import { addMiss, foundSolutions, saveOutcome } from "../../store/palmares";
+import { addMiss, foundSolutions, hasWon, saveOutcome } from "../../store/palmares";
 import { ARROWS, ArrowPad, Button, Counter, Hint, Hud } from "../components/controls";
 import { LiveBoard } from "../components/LiveBoard";
 import { useHintPlayback } from "../hooks/useHintPlayback";
@@ -22,13 +22,13 @@ interface Props {
   seed: number;
   /** Quitter : vers le menu, ou vers l'historique en mode revoir. */
   onMenu: () => void;
-  /** Absent = mode revoir (niveau rouvert depuis l'historique) : pas de « Niveau suivant », rien d'ajouté à l'historique. */
-  onNewGrid?: () => void;
+  onNewGrid: () => void;
+  /** Mode revoir : niveau rouvert depuis l'historique. */
+  review?: boolean;
 }
 
-export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
-  const review = !onNewGrid;
-  const [level, dispatch] = useReducer(reduceLevel, undefined, () => newLevel(difficulty, seed, { review, found: foundSolutions(difficulty, seed) }));
+export function Game({ difficulty, seed, onMenu, onNewGrid, review = false }: Props) {
+  const [level, dispatch] = useReducer(reduceLevel, undefined, () => newLevel(difficulty, seed, { review, alreadyWon: review && hasWon(difficulty, seed), found: foundSolutions(difficulty, seed) }));
   const { game: state, all, solving, assisted, solIndex, findStatus } = level;
   // Curseur de placement (clavier et souris) : la case où le départ sera posé.
   const [cursor, setCursor] = useState<Cell>(() => centerCell(state.grid));
@@ -48,6 +48,8 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   // Tant que la glissade s'affiche, on montre l'état « en jeu ».
   const shownPhase = sliding && state.phase !== "placement" ? "jeu" : state.phase;
   const ended = win.stage === "fin";
+  /** Indice montre une solution, ou vient de la finir. */
+  const showing = solving !== null || (won && assisted);
 
   // Le moteur dit quoi enregistrer (un nouvel objet à chaque partie finie).
   useEffect(() => {
@@ -62,10 +64,11 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
   // Une touche pressée pendant une glissade est jouée dès qu'elle se termine.
   const queued = useRef<Dir | null>(null);
   const move = (dir: Dir, repeat = false) => {
+    // Une solution est montrée : ← → passent aux autres, à tout moment.
+    if (showing && (dir === "gauche" || dir === "droite")) return repeat ? undefined : solveIt(dir === "gauche" ? -1 : 1);
     if (solving) return;
     // Touche maintenue : elle déplace le curseur, mais ne doit pas annuler puis rejouer des dashs en rafale.
     if (repeat && state.phase !== "placement") return;
-    if (assisted && ended && (dir === "gauche" || dir === "droite")) return solveIt(dir === "gauche" ? -1 : 1);
     if (state.phase === "placement") return setCursor((c) => moveCursor(state.grid, c, dir));
     // Bloqué, il reste un geste : l'inverse du dernier dash, qui l'annule.
     if (state.phase !== "jeu" && state.phase !== "bloqué") return;
@@ -85,7 +88,7 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     dispatch({ type: "recommencer" });
   };
   const solveIt = (delta?: number) => {
-    if (!canSolve || (won && !ended)) return;
+    if (!canSolve || (won && !ended && !assisted)) return;
     queued.current = null;
     dispatch({ type: "indice", delta, now: Date.now() });
   };
@@ -106,14 +109,15 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
     if (cell[0] === r && cell[1] === c) restart();
   };
 
-  // Après une partie : niveau suivant, ou en mode revoir un nouvel essai sur le même niveau.
-  const next = () => (onNewGrid ? leave(onNewGrid) : restart());
+  const next = () => leave(onNewGrid);
 
   useKeyboard({
     dir: move,
     restart,
-    space: () => (state.phase === "placement" ? place(cursor) : (ended || state.phase === "bloqué") && next()),
-    enter: () => (state.phase === "placement" ? place(cursor) : ended && next()),
+    // Espace ne pose jamais le départ : une fois bloqué, une frappe de trop ferait quitter le niveau.
+    space: () => (ended || (shownPhase === "bloqué" && !review)) && next(),
+    // Ensuite, Entrée reste au bouton qui a le focus.
+    enter: state.phase === "placement" ? () => place(cursor) : undefined,
     escape: () => leave(onMenu),
     h: () => solveIt(),
   });
@@ -153,12 +157,25 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
       </div>
 
       <section className={s.foot} aria-live="polite">
+        {/* En premier : ◀ ▶ restent au même endroit pendant la solution et à la fin. */}
+        {showing && all.solutions.length > 1 && (
+          <div className={s.solutionNav}>
+            <Button variant="secondary" label={T.prevSolution} onClick={() => solveIt(-1)}>
+              ◀
+            </Button>
+            <Counter label={T.solutionLabel} value={T.fraction(solIndex + 1, all.solutions.length, all.complete)} />
+            <Button variant="secondary" label={T.nextSolution} onClick={() => solveIt(1)}>
+              ▶
+            </Button>
+          </div>
+        )}
+
         {state.phase === "placement" && (
           <>
             <p className={s.body}>{touch ? T.placementTouch : T.placement}</p>
             <div className={s.hints}>
               <Hint k="↑↓←→">{T.moveCursor}</Hint>
-              <Hint k={T.keys.space}>{T.placeStart}</Hint>
+              <Hint k={T.keys.enter}>{T.placeStart}</Hint>
               {canSolve && (
                 <Hint k="H" onClick={() => solveIt()}>
                   {T.hint}
@@ -172,9 +189,9 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
           <>
             <p className={s.body}>{solving ? T.hintPlaying : touch ? T.playingTouch : T.playing}</p>
             {canMoveStart && state.phase === "jeu" && <p className={s.body}>{touch ? T.changeStartTouch : T.changeStart}</p>}
-            <div className={s.controls}>
-              <ArrowPad available={sliding || solving ? [] : availableDirs(state)} last={dirs.at(-1) ?? null} undo={sliding || solving ? null : back} onDir={solving ? undefined : move} />
-              {!solving && (
+            {!solving && (
+              <div className={s.controls}>
+                <ArrowPad available={sliding ? [] : availableDirs(state)} last={dirs.at(-1) ?? null} undo={sliding ? null : back} onDir={move} />
                 <div className={s.stack}>
                   <Hint k="R" onClick={restart}>
                     {T.restart}
@@ -185,8 +202,8 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
                     </Hint>
                   )}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </>
         )}
 
@@ -229,32 +246,13 @@ export function Game({ difficulty, seed, onMenu, onNewGrid }: Props) {
                 )}
               </div>
             )}
-            {assisted && all.solutions.length > 1 && (
-              <div className={s.solutionNav}>
-                <Button variant="secondary" label={T.prevSolution} onClick={() => solveIt(-1)}>
-                  ◀
-                </Button>
-                <Counter label={T.solutionLabel} value={T.fraction(solIndex + 1, all.solutions.length, all.complete)} />
-                <Button variant="secondary" label={T.nextSolution} onClick={() => solveIt(1)}>
-                  ▶
-                </Button>
-              </div>
-            )}
             <div className={s.actions}>
-              {review ? (
-                <Button shortcut="R" onClick={restart} autoFocus>
-                  {T.restart}
-                </Button>
-              ) : (
-                <>
-                  <Button shortcut={T.keys.space} onClick={next} autoFocus>
-                    {T.nextLevel}
-                  </Button>
-                  <Button variant="secondary" shortcut="R" onClick={restart}>
-                    {T.restart}
-                  </Button>
-                </>
-              )}
+              <Button shortcut={T.keys.space} onClick={next} autoFocus>
+                {T.nextLevel}
+              </Button>
+              <Button variant="secondary" shortcut="R" onClick={restart}>
+                {T.restart}
+              </Button>
             </div>
           </>
         )}

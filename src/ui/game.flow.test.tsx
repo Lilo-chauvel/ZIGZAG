@@ -5,7 +5,7 @@ import { allSolutions, generate } from "../core/grid";
 import { DIRS, OPPOSITE, isOpen, type Difficulty } from "../core/types";
 import { boardGeometry } from "./components/geometry";
 import { ARROWS } from "./components/controls";
-import { addWin, list, listMisses } from "../store/palmares";
+import { addMiss, addWin, list, listMisses } from "../store/palmares";
 import { Game } from "./screens/Game";
 import { Palmares } from "./screens/Palmares";
 import { Menu } from "./screens/Menu";
@@ -55,7 +55,7 @@ it("joue une grille jusqu'à la victoire et la retrouve dans le Palmarès", () =
   expect(onNewGrid).toHaveBeenCalled();
   unmount();
 
-  render(<Palmares initial="normal" onMenu={() => {}} onReplay={() => {}} />);
+  render(<Palmares initial="normal" onMenu={() => {}} onReplay={() => {}} onPlay={() => {}} />);
   expect(screen.getByText(T.level(42))).toBeTruthy();
   expect(screen.getByText(`${T.dashes(solution.moves.length)} · ${T.ofSolutions(1, all.solutions.length, all.complete)}`)).toBeTruthy();
 });
@@ -157,7 +157,7 @@ it("un niveau abandonné apparaît dans l'historique", () => {
   expect(miss).toMatchObject({ seed, outcome: "abandon", dirs: [solution.moves[0]] });
   expect(miss.left).toBeGreaterThan(0);
   expect(miss.left).toBeLessThan(cells);
-  render(<Palmares initial="normal" onMenu={() => {}} onReplay={() => {}} />);
+  render(<Palmares initial="normal" onMenu={() => {}} onReplay={() => {}} onPlay={() => {}} />);
   expect(screen.getByText(T.level(seed))).toBeTruthy();
   expect(screen.getByText(T.missAbandon(miss.left))).toBeTruthy();
 });
@@ -231,6 +231,8 @@ it("le départ se choisit entièrement au clavier", () => {
   const target = moveCursor(grid, centerCell(grid), "droite");
   fireEvent.keyDown(window, { key: "ArrowRight" });
   fireEvent.keyDown(window, { key: " " });
+  expect(screen.getByText(T.placement)).toBeTruthy(); // Espace ne pose pas le départ
+  fireEvent.keyDown(window, { key: "Enter" });
   expect(screen.getByText(T.playing)).toBeTruthy();
   // Le départ, vert, est posé sur la case visée.
   expect(container.querySelector("svg > g[class*=green]")?.getAttribute("data-cell")).toBe(target.join());
@@ -298,29 +300,65 @@ it("toucher la case de départ après un dash fait un Recommencer", () => {
   expect(screen.getByText(T.placement)).toBeTruthy();
 });
 
-it("mode revoir : pas de « Niveau suivant », rien d'ajouté à l'historique, retour à l'historique", () => {
+it("mode revoir : l'échec devient une réussite dans l'historique, puis Niveau suivant ou Recommencer", () => {
   const seed = 42;
-  const { solution } = generate("normal", seed);
-  const onBack = vi.fn();
-  const { container } = render(<Game difficulty="normal" seed={seed} onMenu={onBack} />);
+  const { solution, cells } = generate("normal", seed);
+  addMiss({ difficulty: "normal", seed, outcome: "abandon", left: 3, date: 1, start: solution.start, dirs: solution.moves.slice(0, 1) });
+  const onBack = vi.fn(), onNewGrid = vi.fn();
+  const { container, unmount } = render(<Game difficulty="normal" seed={seed} onMenu={onBack} onNewGrid={onNewGrid} review />);
   expect(screen.getByText(new RegExp(T.review))).toBeTruthy();
-  clickCell(container, solution.start);
-  for (const d of solution.moves) {
-    fireEvent.keyDown(window, { key: KEYS[d] });
+  const play = () => {
+    clickCell(container, solution.start);
+    for (const d of solution.moves) {
+      fireEvent.keyDown(window, { key: KEYS[d] });
+      flush();
+    }
     flush();
-  }
-  flush();
+  };
+  play();
   expect(screen.getByText(T.perfect)).toBeTruthy();
-  expect(screen.queryByRole("button", { name: new RegExp(T.nextLevel) })).toBeNull();
-  expect(list("normal")).toHaveLength(0);
-  fireEvent.keyDown(window, { key: " " }); // Espace = nouvel essai sur le même niveau
-  expect(screen.getByText(T.placement)).toBeTruthy();
-  clickCell(container, solution.start);
-  fireEvent.keyDown(window, { key: KEYS[solution.moves[0]] });
-  flush();
+  expect(container.querySelector("polyline")!.getAttribute("points")!.split(" ")).toHaveLength(cells); // le trajet reste visible
+  expect(screen.getByRole("button", { name: new RegExp(T.nextLevel) }).className).toContain("primary");
+  fireEvent.keyDown(window, { key: "r" });
+  expect(container.querySelector("polyline")).toBeNull();
+  play(); // déjà réussi : rien de plus dans l'historique
+  expect(list("normal")).toHaveLength(1);
+  fireEvent.keyDown(window, { key: " " });
+  expect(onNewGrid).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole("button", { name: new RegExp(T.history) }));
   expect(onBack).toHaveBeenCalled();
-  expect(listMisses("normal")).toHaveLength(0);
+  unmount();
+
+  render(<Palmares initial="normal" onMenu={() => {}} onReplay={() => {}} onPlay={() => {}} />);
+  expect(screen.getAllByText(T.level(seed))).toHaveLength(1);
+  expect(screen.queryByText(T.missAbandon(3))).toBeNull();
+  expect(screen.getByText(new RegExp(`^${T.dashes(solution.moves.length)}`))).toBeTruthy();
+});
+
+it("pendant qu'une solution se joue, on passe directement à la suivante", () => {
+  const seed = Array.from({ length: 50 }, (_, i) => i + 1).find((n) => allSolutions(generate("normal", n).grid).solutions.length > 1)!;
+  const all = allSolutions(generate("normal", seed).grid);
+  render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} review />);
+  fireEvent.keyDown(window, { key: "h" });
+  act(() => vi.advanceTimersByTime(40));
+  expect(screen.getByText(T.hintPlaying)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: T.nextSolution }));
+  expect(screen.getByText(T.fraction(2, all.solutions.length, all.complete))).toBeTruthy();
+  expect(screen.getByText(T.hintPlaying)).toBeTruthy();
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  flush();
+  flush();
+  expect(screen.getByRole("heading", { name: T.solved })).toBeTruthy();
+  expect(screen.getByText(T.clearBody(generate("normal", seed).cells, all.solutions[1].moves.length, all.minMoves))).toBeTruthy();
+});
+
+it("historique vide : un bouton lance un niveau de la difficulté affichée", () => {
+  const onPlay = vi.fn();
+  render(<Palmares initial="facile" onMenu={() => {}} onReplay={() => {}} onPlay={onPlay} />);
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(T.play) }));
+  expect(onPlay).toHaveBeenCalledWith("normal");
 });
 
 it("mode revoir : compteur de solutions trouvées, NOUVELLE ! puis DÉJÀ TROUVÉE", () => {
@@ -328,7 +366,7 @@ it("mode revoir : compteur de solutions trouvées, NOUVELLE ! puis DÉJÀ TROUV�
   const seed = Array.from({ length: 50 }, (_, i) => i + 1).find((n) => allSolutions(generate("normal", n).grid).solutions.length > 1)!;
   const { grid } = generate("normal", seed);
   const all = allSolutions(grid);
-  const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} />);
+  const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} review />);
   const playSolution = (i: number) => {
     clickCell(container, all.solutions[i].start);
     for (const d of all.solutions[i].moves) {
@@ -349,14 +387,14 @@ it("mode revoir : compteur de solutions trouvées, NOUVELLE ! puis DÉJÀ TROUV�
   playSolution(1);
   expect(screen.getByText(T.newFind)).toBeTruthy();
   expect(counter(2)).toHaveLength(2);
-  expect(list("normal")).toHaveLength(0); // le mode revoir n'ajoute pas de ligne à l'historique
+  expect(list("normal")).toHaveLength(1); // seule la première réussite entre dans l'historique
 });
 
 it("mode revoir : Indice tout de suite, et rejouer une solution montrée ne compte pas", () => {
   const seed = 42;
   const { grid } = generate("normal", seed);
   const all = allSolutions(grid);
-  const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} />);
+  const { container } = render(<Game difficulty="normal" seed={seed} onMenu={() => {}} onNewGrid={() => {}} review />);
   fireEvent.click(screen.getByRole("button", { name: new RegExp(T.hint) })); // sans 3 essais
   flush();
   flush();
@@ -393,7 +431,7 @@ it("l'aventurier attend sur la case visée, suit la souris, et montre qu'il est 
 it("les miniatures de l'historique tracent le trajet depuis le départ, sans personnage", () => {
   const { grid, solution, cells } = generate("facile", 7);
   addWin({ difficulty: "facile", seed: 7, moves: solution.moves.length, date: 1, start: solution.start, dirs: solution.moves });
-  const { container } = render(<Palmares initial="facile" onMenu={() => {}} onReplay={() => {}} />);
+  const { container } = render(<Palmares initial="facile" onMenu={() => {}} onReplay={() => {}} onPlay={() => {}} />);
   const { pitch } = boardGeometry(grid);
   const points = container.querySelector("polyline")!.getAttribute("points")!.split(" ");
   const [r, c] = solution.start;

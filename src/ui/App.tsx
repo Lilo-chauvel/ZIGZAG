@@ -41,14 +41,16 @@ export function App() {
     case "menu":
       return <Menu initial={difficulty} onPlay={play} onPalmares={(d) => setScreen({ name: "palmares", difficulty: d })} />;
     case "palmares":
-      return <Palmares initial={screen.difficulty} onMenu={menu} onReplay={(d, seed) => setScreen({ name: "revoir", difficulty: d, seed })} />;
+      return <Palmares initial={screen.difficulty} onMenu={menu} onReplay={(d, seed) => setScreen({ name: "revoir", difficulty: d, seed })} onPlay={play} />;
     case "revoir":
       return (
         <Game
           key={`revoir-${screen.difficulty}-${screen.seed}`}
+          review
           difficulty={screen.difficulty}
           seed={screen.seed}
           onMenu={() => setScreen({ name: "palmares", difficulty: screen.difficulty })}
+          onNewGrid={() => play(screen.difficulty)}
         />
       );
     case "jeu":

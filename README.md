@@ -15,14 +15,14 @@ npm run build    # site statique dans dist/
 
 | Touche | Action |
 |---|---|
-| Flèches, ZQSD, WASD (ou souris) | choisir le départ, puis Espace / Entrée |
+| Flèches, ZQSD, WASD (ou souris) | choisir le départ, puis Entrée pour le poser |
 | Clic ou toucher sur une autre case | déplacer le départ, tant qu'aucun dash n'est joué |
 | Flèches, ZQSD, WASD (ou glisser du doigt) | dash |
 | Direction inverse du dernier dash (ou glisser dans l'autre sens) | annuler ce dash |
 | R | Recommencer |
-| Espace | Niveau suivant (fin de partie) · Jouer (menu) |
+| Espace | Niveau suivant (bloqué ou fin de partie) · Jouer (menu, Historique vide) ; ne pose jamais le départ |
 | Échap | menu |
-| ← → | sur l'écran Solution : solution précédente / suivante |
+| ← → | pendant et après une solution montrée par Indice : solution précédente / suivante |
 | H | Indice en jeu (après 3 essais) · Historique (depuis le menu) ; ↑↓ + Entrée pour rejouer un niveau |
 
 ## Langue
@@ -35,7 +35,7 @@ Le jeu s'affiche en français, en anglais ou en espagnol selon la langue du tél
   - `slide.ts` : la règle de glissade, définie une seule fois.
   - `grid.ts` : génération de grilles résolubles et solveur.
   - `game.ts` : état d'une partie (placement, jeu, gagné, bloqué).
-- `src/store/palmares.ts` : grilles réussies et séries, dans `localStorage`.
+- `src/store/palmares.ts` : niveaux joués et solutions trouvées, dans `localStorage`.
 - `src/ui/` : écrans React (Menu, Jeu, Palmarès), plateau en SVG, animations.
 - `design/tokens.json` : couleurs, espacements et durées du design system ; `npm run tokens` génère `src/styles/tokens.css`.
 

@@ -55,4 +55,4 @@
 .rowTitle { font-weight: 500; line-height: 20px; }
 .rowMeta, .rowDate { font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--cream-ink-muted); font-variant-numeric: tabular-nums; }
 .rowMiss { color: var(--cream-danger); }
-.empty { padding: var(--space-4) var(--space-3); color: var(--cream-ink-muted); border: 1px dashed var(--cream-line); border-radius: var(--radius-sm); }
+.empty { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-3); border: 1px dashed var(--cream-line); border-radius: var(--radius-sm); }

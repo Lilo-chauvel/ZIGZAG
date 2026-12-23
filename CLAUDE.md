@@ -25,9 +25,11 @@ Vocabulaire (décidé dans LILO-21) : tout est traduit, sauf « dash » et « Pe
 | niveau rouvert depuis le Palmarès | Revoir | Review | Repasar |
 
 - **Annuler** n'a pas de bouton : on joue la direction inverse du dernier dash (`undoDir()` dans `game.ts`), même une fois bloqué. Ce geste ne peut jamais être un dash, la trace est juste derrière la tête.
-- **Indice** rejoue les solutions de `allSolutions()`, la plus courte d'abord, ◀ ▶ pour les autres ; proposé après 3 essais (blocage, ou Recommencer après un dash) ; hors Palmarès.
-- **Revoir** (`Game` sans `onNewGrid`) : pas de « Niveau suivant », retour à l'Historique, rien d'ajouté au Palmarès ; Indice sans attendre 3 essais, les solutions montrées ne comptent pas comme trouvées.
-- **Historique** : par difficulté, sans temps ni stats ; les non réussies (`Miss`) y sont listées à part.
+- **Indice** rejoue les solutions de `allSolutions()`, la plus courte d'abord, ◀ ▶ (← →) pour les autres à tout moment, même pendant qu'une solution se joue ; proposé après 3 essais (blocage, ou Recommencer après un dash) ; hors Palmarès.
+- **Revoir** (`Game` avec `review`) : retour à l'Historique ; un niveau pas encore réussi y devient réussi (ou « vu avec l'indice »), un niveau déjà réussi n'y change pas ; Indice sans attendre 3 essais, les solutions montrées ne comptent pas comme trouvées.
+- **Historique** : par difficulté, sans temps ni stats ; une ligne par niveau (`historyOf()` dans `level.ts`) : réussi l'emporte sur vu avec Indice, qui l'emporte sur pas fini. Vide, il propose Jouer.
+- **Après une victoire**, partout : « Niveau suivant » (bouton principal) et « Recommencer », et le trajet reste tracé sur la grille.
+- **Clavier** : Entrée pose le départ ; Espace ne sert qu'à passer au niveau suivant (et à Jouer), jamais à poser le départ.
 
 ## Workflow git
 

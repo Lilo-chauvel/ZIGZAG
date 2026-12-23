@@ -33,6 +33,7 @@ export function LiveBoard({ game, slide, win, ...board }: Props) {
         facing={running ? dirBetween(from, to) : (dirsOf(game).at(-1) ?? null)}
         running={running}
         stepMs={stepMs}
+        route={win.stage === "fin"}
         {...board}
       />
       {ring && <WinRing {...ring} />}
